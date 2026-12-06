@@ -12,7 +12,7 @@ from llm_suggestions import get_suggestions
 
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024 + 128 * 1024
 
 
 @app.get("/")
@@ -32,7 +32,7 @@ def health():
 
 @app.errorhandler(RequestEntityTooLarge)
 def file_too_large(_error):
-    return jsonify({"error": "The upload is too large. Maximum size is 10 MB."}), 413
+    return jsonify({"error": "The upload is too large. Keep PowerPoint files under 4 MB."}), 413
 
 
 @app.post("/api/analyze")
