@@ -33,6 +33,9 @@ The model is saved as `model.joblib`.
 
 - The model predicts text patterns, not project quality or judges' decisions.
 - The win score is not a calibrated probability.
+- When a problem statement is supplied, the displayed signal blends the
+  baseline model (70%) with Gemini's challenge-fit rating (30%). This is a
+  heuristic and has not been validated against statement-labeled winner data.
 - The model may favor polished descriptions over well-built projects.
 - One-hackathon results do not automatically transfer to another hackathon.
 - The sample of 2,222 projects is small, and results vary between runs.

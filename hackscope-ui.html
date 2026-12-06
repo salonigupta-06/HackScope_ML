@@ -93,11 +93,11 @@
       }
     }
 
-    button, input { font: inherit; }
+    button, input, textarea { font: inherit; }
     button { color: inherit; }
     [hidden] { display: none !important; }
 
-    button:focus-visible, input:focus-visible, [role="tab"]:focus-visible {
+    button:focus-visible, input:focus-visible, textarea:focus-visible, [role="tab"]:focus-visible {
       outline: 3px solid var(--focus);
       outline-offset: 3px;
     }
@@ -122,6 +122,52 @@
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
     }
+
+    .topbar-actions { display: flex; align-items: center; gap: 12px; }
+
+    .settings-button {
+      display: grid;
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      cursor: pointer;
+    }
+
+    .settings-button svg { width: 19px; height: 19px; fill: currentColor; }
+
+    .settings-dialog {
+      width: min(460px, calc(100% - 32px));
+      max-width: none;
+      padding: 22px;
+      border: 1px solid var(--glass-border);
+      border-radius: 9px;
+      color: var(--ink);
+      background: var(--surface);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .settings-dialog::backdrop { background: rgba(8, 24, 21, 0.48); }
+    .settings-dialog-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .settings-dialog-heading h2 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 23px;
+      font-weight: 600;
+    }
+    .settings-dialog-heading .section-kicker { margin-bottom: 4px; }
+    .settings-close { min-height: 36px; padding: 6px 11px; }
 
     .brand {
       display: flex;
@@ -314,7 +360,7 @@
       font-weight: 750;
     }
 
-    .text-input, .file-input {
+    .text-input, .file-input, .text-area {
       display: block;
       width: 100%;
       min-height: 48px;
@@ -324,6 +370,8 @@
       color: var(--ink);
       background: var(--field);
     }
+
+    .text-area { min-height: 108px; resize: vertical; }
 
     .text-input::placeholder { color: var(--muted); opacity: 0.9; }
     .file-input { padding: 8px; }
@@ -420,6 +468,15 @@
     }
 
     .score-caveat { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+    .challenge-summary {
+      margin-top: 15px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--field);
+    }
+    .challenge-summary p { margin: 0 0 6px; font-size: 13px; }
+    .challenge-summary .score-caveat { margin-bottom: 0; }
 
     .metric-list {
       display: grid;
@@ -506,6 +563,7 @@
     @media (max-width: 460px) {
       .topbar { align-items: flex-start; padding: 12px; }
       .service-status { max-width: 118px; font-size: 11px; }
+      .topbar-actions { align-items: flex-start; gap: 8px; }
       .brand h1 { font-size: 22px; }
       .workspace-heading, .results-heading { align-items: flex-start; }
       .workspace-heading h2, .intro-section h2 { font-size: 23px; }
@@ -538,7 +596,14 @@
           <p>Hackathon project signal</p>
         </div>
       </div>
-      <p class="service-status" id="service-status" role="status">Connecting to local model</p>
+      <div class="topbar-actions">
+        <p class="service-status" id="service-status" role="status">Connecting to local model</p>
+        <button class="settings-button" id="settings-button" type="button" aria-label="Open settings" aria-haspopup="dialog" aria-controls="settings-dialog" title="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19.4 13a7.7 7.7 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L15 3h-4l-.4 3a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 3h4l.4-3a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>
+          </svg>
+        </button>
+      </div>
     </header>
 
     <main>
@@ -591,6 +656,11 @@
             <input class="file-input" id="pptx-file" name="file" type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation">
             <p class="field-help">PowerPoint .pptx files under 4 MB.</p>
           </div>
+          <div class="problem-statement-field">
+            <label class="field-label" for="problem-statement">Hackathon question or problem statement <span>(optional)</span></label>
+            <textarea class="text-area" id="problem-statement" name="problem_statement" maxlength="4000" placeholder="Paste the challenge prompt so Gemini can assess how well your project addresses it."></textarea>
+            <p class="field-help">When provided, Gemini scores challenge fit and blends it with the baseline: 70% ML signal + 30% challenge fit. Requires a Gemini key in Settings or on the server.</p>
+          </div>
           <div class="form-actions">
             <button class="glass-button analyze-button" id="analyze-button" type="submit">
               <span id="analyze-label">Analyze project</span>
@@ -599,22 +669,6 @@
           </div>
           <p class="error-message" id="input-error" role="alert" hidden></p>
         </form>
-      </section>
-
-      <section class="workspace" aria-labelledby="review-key-title">
-        <div class="workspace-heading">
-          <div>
-            <p class="section-kicker">Optional AI review</p>
-            <h2 id="review-key-title">Connect a Gemini key</h2>
-            <p>Use a personal Google AI Studio key, or leave this blank if the app has a server key configured.</p>
-          </div>
-        </div>
-        <label class="field-label" for="gemini-api-key">Personal Gemini API key</label>
-        <div class="key-entry">
-          <input class="text-input" id="gemini-api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Google AI Studio API key">
-          <button class="glass-button clear-key-button" id="clear-key-button" type="button">Clear key</button>
-        </div>
-        <p class="field-help">Kept in this browser tab only; sent to the app only when you request a review. It is not saved on the server.</p>
       </section>
 
       <section class="results" id="results" aria-labelledby="results-title" aria-live="polite" hidden>
@@ -629,12 +683,19 @@
 
         <div class="results-grid">
           <div class="score-block">
-            <p class="score-label">Rough win signal</p>
+            <p class="score-label" id="score-label">Rough win signal</p>
             <output class="score-value" id="score-value">--</output>
             <div class="meter-track" id="score-meter" role="meter" aria-label="Rough win signal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
               <div class="meter-fill" id="score-fill"></div>
             </div>
-            <p class="score-caveat">A model signal, not a calibrated probability.</p>
+            <p class="score-caveat" id="score-caveat">A model signal, not a calibrated probability.</p>
+            <div class="challenge-summary" id="challenge-summary" hidden>
+              <p><strong>Baseline ML signal:</strong> <span id="base-score-value"></span></p>
+              <p><strong>Challenge fit:</strong> <span id="challenge-fit-value"></span></p>
+              <p id="challenge-fit-reasoning"></p>
+              <p><strong>Problem statement:</strong> <span id="problem-statement-result"></span></p>
+              <p class="score-caveat">Heuristic blend; this is not a calibrated probability.</p>
+            </div>
           </div>
           <dl class="metric-list">
             <div><dt>Text analyzed</dt><dd id="text-length">--</dd></div>
@@ -673,6 +734,22 @@
     </footer>
   </div>
 
+  <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <div class="settings-dialog-heading">
+      <div>
+        <p class="section-kicker">Personal settings</p>
+        <h2 id="settings-title">Gemini API key</h2>
+      </div>
+      <button class="glass-button settings-close" id="settings-close-button" type="button">Close</button>
+    </div>
+    <label class="field-label" for="gemini-api-key">Google AI Studio API key</label>
+    <div class="key-entry">
+      <input class="text-input" id="gemini-api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini API key">
+      <button class="glass-button clear-key-button" id="clear-key-button" type="button">Clear key</button>
+    </div>
+    <p class="field-help">Stored in this browser tab's session only. The app sends it to Gemini only for challenge scoring or AI review; it is not saved by the app.</p>
+  </dialog>
+
   <script>
     const intro = document.getElementById("intro");
     const dismissIntroButton = document.getElementById("dismiss-intro");
@@ -686,7 +763,9 @@
     const analyzeLabel = document.getElementById("analyze-label");
     const inputError = document.getElementById("input-error");
     const results = document.getElementById("results");
+    const problemStatementInput = document.getElementById("problem-statement");
     const geminiApiKeyInput = document.getElementById("gemini-api-key");
+    const settingsDialog = document.getElementById("settings-dialog");
     const geminiApiKeyStorageKey = "hackscope.geminiApiKey";
     const inputTabs = [repoTab, slidesTab];
     let introDismissed = false;
@@ -694,6 +773,14 @@
     let currentResult = null;
     let aiReviewAvailable = false;
     geminiApiKeyInput.value = sessionStorage.getItem(geminiApiKeyStorageKey) || "";
+
+    document.getElementById("settings-button").addEventListener("click", () => {
+      settingsDialog.showModal();
+      geminiApiKeyInput.focus();
+    });
+    document.getElementById("settings-close-button").addEventListener("click", () => {
+      settingsDialog.close();
+    });
 
     function updateReviewHint() {
       document.getElementById("review-hint").textContent =
@@ -760,7 +847,7 @@
     function setLoading(loading) {
       analyzeButton.disabled = loading;
       analyzeLabel.innerHTML = loading
-        ? '<span class="loading-label"><span class="spinner" aria-hidden="true"></span>Reading project</span>'
+        ? `<span class="loading-label"><span class="spinner" aria-hidden="true"></span>${problemStatementInput.value.trim() ? "Reading project and challenge" : "Reading project"}</span>`
         : "Analyze project";
       form.setAttribute("aria-busy", String(loading));
     }
@@ -793,8 +880,19 @@
     function renderResult(data) {
       currentResult = data;
       const percentage = Math.max(0, Math.min(100, data.score * 100));
+      const hasChallengeFit = Number.isFinite(data.challenge_fit_score);
       document.getElementById("result-source").textContent = data.source_name;
       document.getElementById("score-value").textContent = `${percentage.toFixed(1)}%`;
+      document.getElementById("score-label").textContent = hasChallengeFit
+        ? "Context-adjusted rough win signal"
+        : "Rough win signal";
+      document.getElementById("score-caveat").textContent = hasChallengeFit
+        ? "70% baseline ML signal + 30% Gemini challenge fit. Not calibrated."
+        : "A model signal, not a calibrated probability.";
+      document.getElementById("score-meter").setAttribute(
+        "aria-label",
+        hasChallengeFit ? "Context-adjusted rough win signal" : "Rough win signal"
+      );
       document.getElementById("score-meter").setAttribute("aria-valuenow", percentage.toFixed(1));
       document.getElementById("score-fill").style.width = `${percentage}%`;
       document.getElementById("text-length").textContent = formatCount(data.text_length);
@@ -802,6 +900,17 @@
       document.getElementById("readme-length").textContent = formatCount(data.readme_length || data.description_length);
       document.getElementById("tag-count").textContent = formatCount(data.tag_count);
       document.getElementById("demo-video").textContent = data.has_demo_video ? "Yes" : "No / unknown";
+      document.getElementById("challenge-summary").hidden = !hasChallengeFit;
+      if (hasChallengeFit) {
+        document.getElementById("base-score-value").textContent =
+          `${(data.base_score * 100).toFixed(1)}%`;
+        document.getElementById("challenge-fit-value").textContent =
+          `${data.challenge_fit_score}%`;
+        document.getElementById("challenge-fit-reasoning").textContent =
+          data.challenge_fit_reasoning;
+        document.getElementById("problem-statement-result").textContent =
+          data.problem_statement;
+      }
       document.getElementById("project-text").textContent = data.project_text;
       document.getElementById("review-error").hidden = true;
       document.getElementById("review-output").hidden = true;
@@ -816,6 +925,8 @@
       showInputError("");
       results.hidden = true;
       const requestOptions = { method: "POST" };
+      const problemStatement = problemStatementInput.value.trim();
+      const apiKey = geminiApiKeyInput.value.trim();
 
       if (inputMode === "repo") {
         const url = document.getElementById("repo-url").value.trim();
@@ -825,7 +936,11 @@
           return;
         }
         requestOptions.headers = { "Content-Type": "application/json" };
-        requestOptions.body = JSON.stringify({ url });
+        requestOptions.body = JSON.stringify({
+          url,
+          problem_statement: problemStatement,
+          api_key: problemStatement ? apiKey || undefined : undefined
+        });
       } else {
         const file = document.getElementById("pptx-file").files[0];
         if (!file) {
@@ -835,6 +950,8 @@
         }
         const body = new FormData();
         body.append("file", file);
+        body.append("problem_statement", problemStatement);
+        if (problemStatement && apiKey) body.append("api_key", apiKey);
         requestOptions.body = body;
       }
 
@@ -869,6 +986,7 @@
           body: JSON.stringify({
             project_text: currentResult.project_text,
             score: currentResult.score,
+            problem_statement: currentResult.problem_statement,
             api_key: geminiApiKeyInput.value.trim() || undefined
           })
         });

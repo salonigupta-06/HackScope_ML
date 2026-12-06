@@ -8,7 +8,7 @@ from pptx import Presentation
 
 from app import app as web_app
 from input_handling import extract_pptx, parse_github_url, score_project
-from llm_suggestions import get_suggestions
+from llm_suggestions import get_challenge_fit, get_suggestions
 
 
 class HackScopeInputTests(unittest.TestCase):
@@ -60,7 +60,9 @@ class HackScopeWebTests(unittest.TestCase):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"How HackScope works", response.data)
-        self.assertIn(b"Personal Gemini API key", response.data)
+        self.assertIn(b"Open settings", response.data)
+        self.assertIn(b"settings-dialog", response.data)
+        self.assertIn(b"problem-statement", response.data)
         self.assertIn(b"Show extracted project text", response.data)
         response.close()
 
@@ -94,23 +96,88 @@ class HackScopeWebTests(unittest.TestCase):
         presentation.save(content)
         content.seek(0)
 
-        with patch("app.score_project", return_value=0.61):
+        with patch("app.score_project", return_value=0.61), patch(
+            "app.get_challenge_fit", return_value=(90, "Strong challenge alignment.")
+        ) as get_fit:
             response = self.client.post(
                 "/api/analyze",
-                data={"file": (content, "deck.pptx")},
+                data={
+                    "file": (content, "deck.pptx"),
+                    "problem_statement": "Improve accessible transit.",
+                    "api_key": "personal-key",
+                },
                 content_type="multipart/form-data",
             )
 
         self.assertEqual(response.status_code, 200)
         payload = response.get_json()
-        self.assertEqual(payload["score"], 0.61)
+        self.assertAlmostEqual(payload["score"], 0.697)
+        self.assertEqual(payload["base_score"], 0.61)
+        self.assertEqual(payload["challenge_fit_score"], 90)
+        self.assertEqual(
+            payload["problem_statement"], "Improve accessible transit."
+        )
         self.assertIn("Upload test", payload["project_text"])
+        get_fit.assert_called_once_with(
+            "Improve accessible transit.",
+            payload["project_text"],
+            api_key="personal-key",
+        )
 
     def test_analysis_rejects_non_repository_url(self):
         response = self.client.post(
             "/api/analyze", json={"url": "https://github.com/example"}
         )
         self.assertEqual(response.status_code, 400)
+
+    def test_analysis_blends_challenge_fit_with_baseline_score(self):
+        features = {
+            "text": "A project for accessible transit",
+            "description_length": 32,
+            "readme_length": 100,
+            "tag_count": 2,
+            "has_demo_video": 0,
+        }
+        with patch("app.extract_github", return_value=features), patch(
+            "app.score_project", return_value=0.5
+        ), patch(
+            "app.get_challenge_fit", return_value=(80, "It addresses the stated need.")
+        ) as get_fit:
+            response = self.client.post(
+                "/api/analyze",
+                json={
+                    "url": "https://github.com/example/project",
+                    "problem_statement": "Improve accessible transit.",
+                    "api_key": "personal-key",
+                },
+            )
+
+        payload = response.get_json()
+        self.assertEqual(response.status_code, 200)
+        self.assertAlmostEqual(payload["score"], 0.59)
+        self.assertEqual(payload["base_score"], 0.5)
+        self.assertEqual(payload["challenge_fit_score"], 80)
+        self.assertEqual(payload["problem_statement"], "Improve accessible transit.")
+        get_fit.assert_called_once_with(
+            "Improve accessible transit.",
+            features["text"],
+            api_key="personal-key",
+        )
+
+    def test_challenge_scoring_requires_a_gemini_key(self):
+        with patch.dict("os.environ", {"GEMINI_API_KEY": ""}), patch(
+            "app.extract_github"
+        ) as extract_github:
+            response = self.client.post(
+                "/api/analyze",
+                json={
+                    "url": "https://github.com/example/project",
+                    "problem_statement": "Improve accessible transit.",
+                },
+            )
+
+        self.assertEqual(response.status_code, 503)
+        extract_github.assert_not_called()
 
     def test_health_reports_gemini_review_availability(self):
         with patch.dict("os.environ", {"GEMINI_API_KEY": "test-key"}):
@@ -128,12 +195,16 @@ class HackScopeWebTests(unittest.TestCase):
                     "project_text": "Project details",
                     "score": 0.42,
                     "api_key": "personal-key",
+                    "problem_statement": "Improve accessible transit.",
                 },
             )
 
         self.assertEqual(response.status_code, 200)
         get_review.assert_called_once_with(
-            "Project details", 0.42, api_key="personal-key"
+            "Project details",
+            0.42,
+            api_key="personal-key",
+            problem_statement="Improve accessible transit.",
         )
 
     def test_suggestions_require_key_when_no_server_key_is_configured(self):
@@ -156,10 +227,38 @@ class GeminiSuggestionTests(unittest.TestCase):
                 "Weaknesses and five improvements"
             )
 
-            review = get_suggestions("Project details", 0.42)
+            review = get_suggestions(
+                "Project details",
+                0.42,
+                problem_statement="Improve accessible transit.",
+            )
 
         self.assertEqual(review, "Weaknesses and five improvements")
         client.models.generate_content.assert_called_once()
+        self.assertEqual(
+            client.models.generate_content.call_args.kwargs["model"],
+            "gemini-3.5-flash-lite",
+        )
+        self.assertIn(
+            "Improve accessible transit.",
+            client.models.generate_content.call_args.kwargs["contents"],
+        )
+
+    def test_challenge_fit_parses_gemini_assessment(self):
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "test-key"}), patch(
+            "llm_suggestions.genai.Client"
+        ) as client_factory:
+            client = client_factory.return_value
+            client.models.generate_content.return_value.text = (
+                '{"fit_score":87,"reasoning":"The project directly addresses access."}'
+            )
+
+            fit_score, reasoning = get_challenge_fit(
+                "Improve transit access.", "Accessible transit project."
+            )
+
+        self.assertEqual(fit_score, 87)
+        self.assertEqual(reasoning, "The project directly addresses access.")
         self.assertEqual(
             client.models.generate_content.call_args.kwargs["model"],
             "gemini-3.5-flash-lite",
