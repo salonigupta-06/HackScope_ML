@@ -1,0 +1,7 @@
+datasets
+anthropic
+joblib
+pandas
+python-pptx
+requests
+scikit-learn
