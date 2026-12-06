@@ -1,0 +1,124 @@
+import math
+import os
+import tempfile
+from pathlib import Path
+
+import requests
+from flask import Flask, jsonify, request, send_from_directory
+from werkzeug.exceptions import RequestEntityTooLarge
+
+from input_handling import extract_github, extract_pptx, score_project
+from llm_suggestions import get_suggestions
+
+
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
+
+
+@app.get("/")
+def index():
+    return send_from_directory(app.root_path, "hackscope-ui.html")
+
+
+@app.get("/api/health")
+def health():
+    return jsonify(
+        {
+            "status": "ok",
+            "suggestions_available": bool(os.getenv("ANTHROPIC_API_KEY")),
+        }
+    )
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def file_too_large(_error):
+    return jsonify({"error": "The upload is too large. Maximum size is 10 MB."}), 413
+
+
+@app.post("/api/analyze")
+def analyze():
+    uploaded_file = request.files.get("file")
+
+    try:
+        if uploaded_file is not None:
+            if not uploaded_file.filename:
+                return jsonify({"error": "Choose a PowerPoint file to analyze."}), 400
+            if Path(uploaded_file.filename).suffix.lower() != ".pptx":
+                return jsonify({"error": "Upload a .pptx PowerPoint file."}), 400
+
+            with tempfile.TemporaryDirectory() as temporary_directory:
+                temporary_path = Path(temporary_directory) / "upload.pptx"
+                uploaded_file.save(str(temporary_path))
+                features = extract_pptx(str(temporary_path))
+            source_name = Path(uploaded_file.filename).name
+        else:
+            payload = request.get_json(silent=True)
+            url = payload.get("url") if isinstance(payload, dict) else None
+            if not isinstance(url, str) or not url.strip():
+                return jsonify({"error": "Enter a GitHub repository URL."}), 400
+            features = extract_github(url)
+            source_name = url.strip()
+
+        score = score_project(features)
+        return jsonify(
+            {
+                "score": score,
+                "source_name": source_name,
+                "text_length": len(features["text"]),
+                "description_length": features["description_length"],
+                "readme_length": features["readme_length"],
+                "tag_count": features["tag_count"],
+                "has_demo_video": bool(features["has_demo_video"]),
+                "project_text": features["text"][:12000],
+            }
+        )
+    except (ValueError, FileNotFoundError) as error:
+        return jsonify({"error": str(error)}), 400
+    except requests.RequestException as error:
+        app.logger.info("GitHub request failed: %s", error)
+        return jsonify(
+            {"error": "GitHub could not be reached. Check the URL and try again."}
+        ), 502
+    except Exception:
+        app.logger.exception("Project analysis failed")
+        return jsonify(
+            {"error": "The project could not be analyzed. Check that the model and input are valid."}
+        ), 500
+
+
+@app.post("/api/suggestions")
+def suggestions():
+    if not os.getenv("ANTHROPIC_API_KEY"):
+        return jsonify(
+            {"error": "AI review is unavailable. Configure ANTHROPIC_API_KEY and restart the app."}
+        ), 503
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "A project result is required for AI review."}), 400
+
+    project_text = payload.get("project_text")
+    score = payload.get("score")
+    if not isinstance(project_text, str) or not project_text.strip():
+        return jsonify({"error": "Project text is missing from this result."}), 400
+    if isinstance(score, bool) or not isinstance(score, (int, float)):
+        return jsonify({"error": "The project score is invalid."}), 400
+    if not math.isfinite(score) or not 0 <= score <= 1:
+        return jsonify({"error": "The project score is invalid."}), 400
+
+    try:
+        review = get_suggestions(project_text[:12000], float(score))
+        return jsonify({"suggestions": review})
+    except Exception:
+        app.logger.exception("AI review failed")
+        return jsonify(
+            {"error": "AI review could not be completed. Try again in a moment."}
+        ), 502
+
+
+if __name__ == "__main__":
+    app.run(
+        host="127.0.0.1",
+        port=int(os.getenv("PORT", "5000")),
+        debug=False,
+    )

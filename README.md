@@ -6,8 +6,12 @@ HackScope ML estimates a rough hackathon win signal from a GitHub repository or
 ## Setup
 
 ```powershell
-py -m pip install -r requirements.txt
+py -3.14 -m pip install -r requirements.txt
 ```
+
+Use standard CPython 3.14 (not the free-threaded `3.14t` build). The current
+dependencies include native extensions that are not compatible with the
+free-threaded build.
 
 Set the Claude API key before using suggestions:
 
@@ -17,24 +21,42 @@ $env:ANTHROPIC_API_KEY = "your-key-here"
 
 ## Commands
 
+Run the web app:
+
+```powershell
+py -3.14 .\app.py
+```
+
+Then open `http://127.0.0.1:5000`. The app accepts public GitHub repository URLs
+and `.pptx` uploads (up to 10 MB). Set `ANTHROPIC_API_KEY` to enable the optional
+AI review button. The server binds to localhost only.
+
+The original command-line tools remain available:
+
 Train or retrain the baseline:
 
 ```powershell
-py .\train_baseline.py
+py -3.14 .\train_baseline.py
+```
+
+Run the tests:
+
+```powershell
+py -3.14 -m unittest -v
 ```
 
 Score a GitHub repository or PowerPoint deck:
 
 ```powershell
-py .\input_handling.py "https://github.com/pallets/flask"
-py .\input_handling.py ".\test_hackathon_deck.pptx"
+py -3.14 .\input_handling.py "https://github.com/pallets/flask"
+py -3.14 .\input_handling.py ".\test_hackathon_deck.pptx"
 ```
 
 Get Claude suggestions:
 
 ```powershell
-py .\llm_suggestions.py "https://github.com/pallets/flask"
-py .\llm_suggestions.py ".\test_hackathon_deck.pptx"
+py -3.14 .\llm_suggestions.py "https://github.com/pallets/flask"
+py -3.14 .\llm_suggestions.py ".\test_hackathon_deck.pptx"
 ```
 
 ## Output note

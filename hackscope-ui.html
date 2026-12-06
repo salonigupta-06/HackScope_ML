@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>HackScope | Project signal</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172a27;
+      --muted: #435a55;
+      --canvas: #e8f1ec;
+      --surface: #e8f1ec;
+      --field: rgba(255, 255, 255, 0.76);
+      --line: rgba(31, 66, 57, 0.18);
+      --accent: #0d6258;
+      --accent-strong: #084d45;
+      --accent-soft: rgba(13, 98, 88, 0.13);
+      --warm: #a64e32;
+      --glass-fill: rgba(255, 255, 255, 0.22);
+      --glass-border: rgba(255, 255, 255, 0.78);
+      --glass-shadow: 0 18px 46px rgba(26, 54, 46, 0.13);
+      --glass-button-fill: rgba(13, 98, 88, 0.13);
+      --glass-button-text: #084d45;
+      --neo-light: rgba(255, 255, 255, 0.94);
+      --neo-dark: rgba(57, 82, 73, 0.22);
+      --neo-raised: 8px 8px 18px var(--neo-dark), -8px -8px 18px var(--neo-light);
+      --neo-inset: inset 5px 5px 12px var(--neo-dark), inset -5px -5px 12px var(--neo-light);
+      --focus: #a64e32;
+      --error: #8d3026;
+      --success: #17684d;
+      --page-glow-a: rgba(79, 156, 129, 0.22);
+      --page-glow-b: rgba(198, 111, 76, 0.16);
+      --page-glow-c: rgba(91, 123, 194, 0.13);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --ink: #edf6f1;
+        --muted: #c1d1cb;
+        --canvas: #111d1d;
+        --surface: #1a2a29;
+        --field: rgba(10, 25, 24, 0.62);
+        --line: rgba(228, 246, 238, 0.18);
+        --accent: #a9e3cf;
+        --accent-strong: #c6f3e3;
+        --accent-soft: rgba(169, 227, 207, 0.14);
+        --warm: #f0a384;
+        --glass-fill: rgba(228, 246, 239, 0.17);
+        --glass-border: rgba(233, 255, 245, 0.26);
+        --glass-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
+        --glass-button-fill: rgba(169, 227, 207, 0.17);
+        --glass-button-text: #edf6f1;
+        --neo-light: rgba(255, 255, 255, 0.09);
+        --neo-dark: rgba(0, 0, 0, 0.48);
+        --focus: #ffc19f;
+        --error: #ffb3a8;
+        --success: #a7e6bf;
+        --page-glow-a: rgba(37, 112, 93, 0.35);
+        --page-glow-b: rgba(159, 83, 54, 0.22);
+        --page-glow-c: rgba(69, 92, 161, 0.21);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-width: 320px; scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 8% 0%, var(--page-glow-a), transparent 31rem),
+        radial-gradient(ellipse at 92% 10%, var(--page-glow-b), transparent 30rem),
+        radial-gradient(ellipse at 78% 82%, var(--page-glow-c), transparent 34rem),
+        linear-gradient(135deg, #eaf2ed 0%, #e8edf5 56%, #f3e9e3 100%);
+      background-color: var(--canvas);
+      font-family: "Aptos", "Candara", "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      body {
+        background:
+          radial-gradient(ellipse at 8% 0%, var(--page-glow-a), transparent 31rem),
+          radial-gradient(ellipse at 92% 10%, var(--page-glow-b), transparent 30rem),
+          radial-gradient(ellipse at 78% 82%, var(--page-glow-c), transparent 34rem),
+          linear-gradient(135deg, #101c1b 0%, #172221 56%, #241d1c 100%);
+        background-color: var(--canvas);
+      }
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+    [hidden] { display: none !important; }
+
+    button:focus-visible, input:focus-visible, [role="tab"]:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    .page-shell {
+      width: min(940px, calc(100% - 36px));
+      margin: 0 auto;
+      padding: 22px 0 28px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 76px;
+      padding: 13px 18px;
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      background: var(--glass-fill);
+      box-shadow: var(--glass-shadow);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      display: grid;
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      font-family: Georgia, serif;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 25px;
+      font-weight: 600;
+      line-height: 1.15;
+    }
+
+    .brand p, .service-status {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .service-status {
+      margin: 0;
+      text-align: right;
+    }
+
+    .service-status::before {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin: 0 8px 1px 0;
+      border-radius: 50%;
+      background: var(--success);
+      content: "";
+    }
+
+    main { padding-top: 30px; }
+
+    .intro-section { margin: 0 0 28px; }
+
+    .section-kicker {
+      margin: 0 0 4px;
+      color: var(--warm);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .intro-section h2, .workspace-heading h2, .results-heading h2 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 26px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .intro-section > p:last-of-type {
+      max-width: 680px;
+      margin: 8px 0 17px;
+      color: var(--muted);
+    }
+
+    .step-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .step {
+      min-height: 112px;
+      padding: 15px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: var(--neo-raised);
+    }
+
+    .step-number {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--accent-strong);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .step p { margin: 0; color: var(--ink); font-size: 14px; }
+
+    .score-note {
+      margin: 14px 0 0;
+      padding: 12px 15px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: var(--muted);
+      background: var(--surface);
+      box-shadow: var(--neo-inset);
+      font-size: 13px;
+    }
+
+    .intro-dismiss-row { display: flex; justify-content: flex-end; margin-top: 12px; }
+
+    .glass-button {
+      min-height: 42px;
+      padding: 9px 16px;
+      border: 1px solid var(--glass-border);
+      border-radius: 7px;
+      color: var(--glass-button-text);
+      background: var(--glass-button-fill);
+      box-shadow: 0 6px 16px rgba(21, 46, 41, 0.09);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      cursor: pointer;
+      font-weight: 750;
+      transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    .glass-button:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--glass-button-fill), white 24%);
+      box-shadow: 0 8px 20px rgba(21, 46, 41, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .glass-button:disabled { cursor: not-allowed; opacity: 0.62; }
+
+    .workspace { padding: 22px 0 26px; border-top: 1px solid var(--line); }
+
+    .workspace-heading, .results-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .workspace-heading p, .results-heading p {
+      margin: 5px 0 0;
+      color: var(--muted);
+    }
+
+    .mode-tabs {
+      display: inline-flex;
+      gap: 5px;
+      margin: 20px 0 17px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: var(--neo-inset);
+    }
+
+    .mode-tabs button {
+      min-height: 38px;
+      padding: 7px 13px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .mode-tabs button[aria-selected="true"] {
+      border-color: var(--glass-border);
+      color: var(--glass-button-text);
+      background: var(--glass-button-fill);
+      box-shadow: 0 3px 10px rgba(21, 46, 41, 0.1);
+    }
+
+    .field-label {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 750;
+    }
+
+    .text-input, .file-input {
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 13px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: var(--ink);
+      background: var(--field);
+    }
+
+    .text-input::placeholder { color: var(--muted); opacity: 0.9; }
+    .file-input { padding: 8px; }
+    .file-input::file-selector-button {
+      min-height: 30px;
+      margin-right: 10px;
+      padding: 4px 10px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      color: var(--ink);
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .field-help { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .analyze-button { min-width: 146px; }
+
+    .loading-label { display: inline-flex; align-items: center; gap: 9px; }
+    .spinner {
+      display: inline-block;
+      width: 15px;
+      height: 15px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 700ms linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-message {
+      margin: 14px 0 0;
+      color: var(--error);
+      font-weight: 700;
+    }
+
+    .results {
+      margin-top: 24px;
+      padding: 22px;
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      background: var(--glass-fill);
+      box-shadow: var(--glass-shadow);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .results-heading h2 { font-size: 23px; }
+    .results-heading .glass-button { flex: 0 0 auto; }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: minmax(190px, 0.78fr) minmax(0, 1.5fr);
+      gap: 22px;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .score-block { padding-right: 20px; border-right: 1px solid var(--line); }
+    .score-label { margin: 0; color: var(--muted); font-size: 13px; font-weight: 750; }
+    .score-value {
+      display: block;
+      margin: 4px 0 10px;
+      color: var(--accent-strong);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 48px;
+      font-weight: 600;
+      line-height: 1.08;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 9px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: var(--field);
+    }
+
+    .meter-fill {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--warm));
+      transition: width 300ms ease;
+    }
+
+    .score-caveat { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+
+    .metric-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 13px 18px;
+      margin: 0;
+    }
+
+    .metric-list div { min-width: 0; }
+    .metric-list dt { color: var(--muted); font-size: 12px; }
+    .metric-list dd { margin: 2px 0 0; overflow-wrap: anywhere; font-weight: 750; }
+
+    .review-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 20px;
+      padding-top: 17px;
+      border-top: 1px solid var(--line);
+    }
+
+    .review-row p { margin: 0; color: var(--muted); font-size: 13px; }
+    .review-output {
+      flex-basis: 100%;
+      margin: 4px 0 0;
+      color: var(--ink);
+      font-size: 14px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .page-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .text-link {
+      padding: 0;
+      border: 0;
+      color: var(--accent-strong);
+      background: transparent;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 750;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    @media (max-width: 680px) {
+      .page-shell { width: min(100% - 28px, 520px); padding-top: 14px; }
+      main { padding-top: 24px; }
+      .step-grid { grid-template-columns: 1fr; gap: 11px; }
+      .step { min-height: 0; }
+      .results-grid { grid-template-columns: 1fr; gap: 18px; }
+      .score-block { padding: 0 0 17px; border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+
+    @media (max-width: 460px) {
+      .topbar { align-items: flex-start; padding: 12px; }
+      .service-status { max-width: 118px; font-size: 11px; }
+      .brand h1 { font-size: 22px; }
+      .workspace-heading, .results-heading { align-items: flex-start; }
+      .workspace-heading h2, .intro-section h2 { font-size: 23px; }
+      .results { padding: 16px; }
+      .results-heading { flex-direction: column; }
+      .form-actions { align-items: stretch; }
+      .form-actions .glass-button { flex: 1; }
+      .metric-list { gap: 12px; }
+      .page-footer { flex-direction: column; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">H</div>
+        <div>
+          <h1>HackScope</h1>
+          <p>Hackathon project signal</p>
+        </div>
+      </div>
+      <p class="service-status" id="service-status" role="status">Connecting to local model</p>
+    </header>
+
+    <main>
+      <section class="intro-section" id="intro" aria-labelledby="intro-title">
+        <p class="section-kicker">A quick orientation</p>
+        <h2 id="intro-title" tabindex="-1">How HackScope works</h2>
+        <p>Use a repository or a slide deck to get a rough signal and decide what to improve next.</p>
+        <div class="step-grid">
+          <article class="step">
+            <span class="step-number">01</span>
+            <p>Paste a GitHub repo link, or upload your <code>.pptx</code> slides.</p>
+          </article>
+          <article class="step">
+            <span class="step-number">02</span>
+            <p>Click Analyze and wait a few seconds while the project is read and scored.</p>
+          </article>
+          <article class="step">
+            <span class="step-number">03</span>
+            <p>Review the win signal, the weaknesses, and the five improvements, then revise and run it again.</p>
+          </article>
+        </div>
+        <p class="score-note">The score is a rough signal from text patterns, not a prediction of winning.</p>
+        <div class="intro-dismiss-row">
+          <button class="glass-button" id="dismiss-intro" type="button" aria-label="Dismiss the introduction">Got it</button>
+        </div>
+      </section>
+
+      <section class="workspace" aria-labelledby="workspace-title">
+        <div class="workspace-heading">
+          <div>
+            <p class="section-kicker">Project input</p>
+            <h2 id="workspace-title">Read the project</h2>
+            <p>Choose a public GitHub repository or a PowerPoint deck.</p>
+          </div>
+        </div>
+
+        <div class="mode-tabs" role="tablist" aria-label="Project input type">
+          <button id="repo-tab" type="button" role="tab" aria-selected="true" aria-controls="repo-panel" tabindex="0">GitHub repository</button>
+          <button id="slides-tab" type="button" role="tab" aria-selected="false" aria-controls="slides-panel" tabindex="-1">PowerPoint slides</button>
+        </div>
+
+        <form id="analyze-form" novalidate>
+          <div id="repo-panel" role="tabpanel" aria-labelledby="repo-tab">
+            <label class="field-label" for="repo-url">Repository URL</label>
+            <input class="text-input" id="repo-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://github.com/owner/repository" spellcheck="false">
+            <p class="field-help">Use a public repository link from github.com.</p>
+          </div>
+          <div id="slides-panel" role="tabpanel" aria-labelledby="slides-tab" hidden>
+            <label class="field-label" for="pptx-file">PowerPoint file</label>
+            <input class="file-input" id="pptx-file" name="file" type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation">
+            <p class="field-help">PowerPoint .pptx files up to 10 MB.</p>
+          </div>
+          <div class="form-actions">
+            <button class="glass-button analyze-button" id="analyze-button" type="submit">
+              <span id="analyze-label">Analyze project</span>
+            </button>
+            <button class="glass-button" id="reset-button" type="button">Reset</button>
+          </div>
+          <p class="error-message" id="input-error" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <section class="results" id="results" aria-labelledby="results-title" aria-live="polite" hidden>
+        <div class="results-heading">
+          <div>
+            <p class="section-kicker">Analysis complete</p>
+            <h2 id="results-title" tabindex="-1">Project signal</h2>
+            <p id="result-source"></p>
+          </div>
+          <button class="glass-button" id="reset-results" type="button">Reset</button>
+        </div>
+
+        <div class="results-grid">
+          <div class="score-block">
+            <p class="score-label">Rough win signal</p>
+            <output class="score-value" id="score-value">--</output>
+            <div class="meter-track" id="score-meter" role="meter" aria-label="Rough win signal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="meter-fill" id="score-fill"></div>
+            </div>
+            <p class="score-caveat">A model signal, not a calibrated probability.</p>
+          </div>
+          <dl class="metric-list">
+            <div><dt>Text analyzed</dt><dd id="text-length">--</dd></div>
+            <div><dt>Description length</dt><dd id="description-length">--</dd></div>
+            <div><dt>README or slide text</dt><dd id="readme-length">--</dd></div>
+            <div><dt>Repository topics</dt><dd id="tag-count">--</dd></div>
+            <div><dt>Demo video</dt><dd id="demo-video">--</dd></div>
+          </dl>
+        </div>
+
+        <div class="review-row">
+          <button class="glass-button" id="review-button" type="button" hidden>Get AI review</button>
+          <p id="review-hint">AI review is not configured for this app.</p>
+          <p class="error-message" id="review-error" role="alert" hidden></p>
+          <p class="review-output" id="review-output" hidden></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-footer">
+      <span>HackScope ML · Local analysis</span>
+      <button class="text-link" id="show-intro" type="button" hidden>Show intro again</button>
+    </footer>
+  </div>
+
+  <script>
+    const intro = document.getElementById("intro");
+    const dismissIntroButton = document.getElementById("dismiss-intro");
+    const showIntroButton = document.getElementById("show-intro");
+    const repoTab = document.getElementById("repo-tab");
+    const slidesTab = document.getElementById("slides-tab");
+    const repoPanel = document.getElementById("repo-panel");
+    const slidesPanel = document.getElementById("slides-panel");
+    const form = document.getElementById("analyze-form");
+    const analyzeButton = document.getElementById("analyze-button");
+    const analyzeLabel = document.getElementById("analyze-label");
+    const inputError = document.getElementById("input-error");
+    const results = document.getElementById("results");
+    const inputTabs = [repoTab, slidesTab];
+    let introDismissed = false;
+    let inputMode = "repo";
+    let currentResult = null;
+    let aiReviewAvailable = false;
+
+    function setIntroDismissed(dismissed) {
+      introDismissed = dismissed;
+      intro.hidden = introDismissed;
+      showIntroButton.hidden = !introDismissed;
+      if (introDismissed) {
+        showIntroButton.focus();
+      } else {
+        document.getElementById("intro-title").focus?.();
+      }
+    }
+
+    dismissIntroButton.addEventListener("click", () => setIntroDismissed(true));
+    showIntroButton.addEventListener("click", () => setIntroDismissed(false));
+
+    function selectInputMode(mode, focusTab = false) {
+      inputMode = mode;
+      const repoSelected = mode === "repo";
+      repoTab.setAttribute("aria-selected", String(repoSelected));
+      slidesTab.setAttribute("aria-selected", String(!repoSelected));
+      repoTab.tabIndex = repoSelected ? 0 : -1;
+      slidesTab.tabIndex = repoSelected ? -1 : 0;
+      repoPanel.hidden = !repoSelected;
+      slidesPanel.hidden = repoSelected;
+      if (focusTab) (repoSelected ? repoTab : slidesTab).focus();
+    }
+
+    repoTab.addEventListener("click", () => selectInputMode("repo"));
+    slidesTab.addEventListener("click", () => selectInputMode("slides"));
+    inputTabs.forEach((tab, index) => {
+      tab.addEventListener("keydown", (event) => {
+        let nextIndex = index;
+        if (event.key === "ArrowRight") nextIndex = (index + 1) % inputTabs.length;
+        else if (event.key === "ArrowLeft") nextIndex = (index + inputTabs.length - 1) % inputTabs.length;
+        else if (event.key === "Home") nextIndex = 0;
+        else if (event.key === "End") nextIndex = inputTabs.length - 1;
+        else return;
+        event.preventDefault();
+        selectInputMode(nextIndex === 0 ? "repo" : "slides", true);
+      });
+    });
+
+    function setLoading(loading) {
+      analyzeButton.disabled = loading;
+      analyzeLabel.innerHTML = loading
+        ? '<span class="loading-label"><span class="spinner" aria-hidden="true"></span>Reading project</span>'
+        : "Analyze project";
+      form.setAttribute("aria-busy", String(loading));
+    }
+
+    function showInputError(message) {
+      inputError.textContent = message;
+      inputError.hidden = !message;
+    }
+
+    function resetApp() {
+      form.reset();
+      results.hidden = true;
+      currentResult = null;
+      showInputError("");
+      document.getElementById("review-error").hidden = true;
+      document.getElementById("review-output").hidden = true;
+      document.getElementById("review-output").textContent = "";
+      selectInputMode("repo");
+      document.getElementById("repo-url").focus();
+    }
+
+    document.getElementById("reset-button").addEventListener("click", resetApp);
+    document.getElementById("reset-results").addEventListener("click", resetApp);
+
+    function formatCount(value) {
+      return new Intl.NumberFormat().format(value || 0);
+    }
+
+    function renderResult(data) {
+      currentResult = data;
+      const percentage = Math.max(0, Math.min(100, data.score * 100));
+      document.getElementById("result-source").textContent = data.source_name;
+      document.getElementById("score-value").textContent = `${percentage.toFixed(1)}%`;
+      document.getElementById("score-meter").setAttribute("aria-valuenow", percentage.toFixed(1));
+      document.getElementById("score-fill").style.width = `${percentage}%`;
+      document.getElementById("text-length").textContent = formatCount(data.text_length);
+      document.getElementById("description-length").textContent = formatCount(data.description_length);
+      document.getElementById("readme-length").textContent = formatCount(data.readme_length || data.description_length);
+      document.getElementById("tag-count").textContent = formatCount(data.tag_count);
+      document.getElementById("demo-video").textContent = data.has_demo_video ? "Yes" : "No / unknown";
+      document.getElementById("review-button").hidden = !aiReviewAvailable;
+      document.getElementById("review-hint").textContent = aiReviewAvailable
+        ? "Optional review of project weaknesses and five prioritized improvements."
+        : "AI review is not configured for this app.";
+      results.hidden = false;
+      document.getElementById("results-title").focus();
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      showInputError("");
+      results.hidden = true;
+      const requestOptions = { method: "POST" };
+
+      if (inputMode === "repo") {
+        const url = document.getElementById("repo-url").value.trim();
+        if (!url) {
+          showInputError("Enter a GitHub repository URL.");
+          document.getElementById("repo-url").focus();
+          return;
+        }
+        requestOptions.headers = { "Content-Type": "application/json" };
+        requestOptions.body = JSON.stringify({ url });
+      } else {
+        const file = document.getElementById("pptx-file").files[0];
+        if (!file) {
+          showInputError("Choose a PowerPoint .pptx file.");
+          document.getElementById("pptx-file").focus();
+          return;
+        }
+        const body = new FormData();
+        body.append("file", file);
+        requestOptions.body = body;
+      }
+
+      setLoading(true);
+      try {
+        const response = await fetch("/api/analyze", requestOptions);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Analysis could not be completed.");
+        renderResult(data);
+      } catch (error) {
+        showInputError(error.message || "The local analysis service could not be reached.");
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    document.getElementById("review-button").addEventListener("click", async (event) => {
+      if (!currentResult) return;
+      const button = event.currentTarget;
+      const reviewError = document.getElementById("review-error");
+      const reviewOutput = document.getElementById("review-output");
+      const reviewHint = document.getElementById("review-hint");
+      button.disabled = true;
+      button.textContent = "Preparing review";
+      reviewError.hidden = true;
+      reviewOutput.hidden = true;
+      reviewHint.textContent = "Asking for a focused project review...";
+      try {
+        const response = await fetch("/api/suggestions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ project_text: currentResult.project_text, score: currentResult.score })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "AI review could not be completed.");
+        reviewOutput.textContent = data.suggestions;
+        reviewOutput.hidden = false;
+        reviewHint.textContent = "AI-generated review";
+      } catch (error) {
+        reviewError.textContent = error.message || "AI review could not be completed.";
+        reviewError.hidden = false;
+        reviewHint.textContent = "Review unavailable";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Get AI review";
+      }
+    });
+
+    async function checkService() {
+      const status = document.getElementById("service-status");
+      try {
+        const response = await fetch("/api/health");
+        const data = await response.json();
+        if (!response.ok) throw new Error("Unavailable");
+        aiReviewAvailable = data.suggestions_available;
+        status.textContent = aiReviewAvailable ? "Model ready · AI review available" : "Model ready · Local scoring";
+      } catch (_error) {
+        status.textContent = "Local service unavailable";
+      }
+    }
+
+    checkService();
+  </script>
+</body>
+</html>
