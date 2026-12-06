@@ -25,7 +25,7 @@ def health():
     return jsonify(
         {
             "status": "ok",
-            "suggestions_available": bool(os.getenv("ANTHROPIC_API_KEY")),
+            "suggestions_available": bool(os.getenv("GEMINI_API_KEY")),
         }
     )
 
@@ -88,26 +88,30 @@ def analyze():
 
 @app.post("/api/suggestions")
 def suggestions():
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        return jsonify(
-            {"error": "AI review is unavailable. Configure ANTHROPIC_API_KEY and restart the app."}
-        ), 503
-
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify({"error": "A project result is required for AI review."}), 400
 
     project_text = payload.get("project_text")
     score = payload.get("score")
+    api_key = payload.get("api_key")
     if not isinstance(project_text, str) or not project_text.strip():
         return jsonify({"error": "Project text is missing from this result."}), 400
     if isinstance(score, bool) or not isinstance(score, (int, float)):
         return jsonify({"error": "The project score is invalid."}), 400
     if not math.isfinite(score) or not 0 <= score <= 1:
         return jsonify({"error": "The project score is invalid."}), 400
+    if api_key is not None and not isinstance(api_key, str):
+        return jsonify({"error": "The Gemini API key is invalid."}), 400
+
+    api_key = api_key.strip() if isinstance(api_key, str) else None
+    if not api_key and not os.getenv("GEMINI_API_KEY"):
+        return jsonify(
+            {"error": "Enter a Gemini API key to request an AI review."}
+        ), 503
 
     try:
-        review = get_suggestions(project_text[:12000], float(score))
+        review = get_suggestions(project_text[:12000], float(score), api_key=api_key)
         return jsonify({"suggestions": review})
     except Exception:
         app.logger.exception("AI review failed")

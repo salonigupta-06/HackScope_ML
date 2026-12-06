@@ -26,7 +26,7 @@ The model is saved as `model.joblib`.
 
 - GitHub extraction was tested with `https://github.com/pallets/flask`.
 - The `.pptx` extractor was tested with a local three-slide test deck.
-- Claude integration is implemented using `ANTHROPIC_API_KEY`, but live
+- Gemini integration is implemented using `GEMINI_API_KEY`, but live
   suggestions could not be verified because the key was not available.
 
 ## Limitations

@@ -433,18 +433,37 @@
     .metric-list dd { margin: 2px 0 0; overflow-wrap: anywhere; font-weight: 750; }
 
     .review-row {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
       margin-top: 20px;
       padding-top: 17px;
       border-top: 1px solid var(--line);
     }
 
-    .review-row p { margin: 0; color: var(--muted); font-size: 13px; }
+    .result-section + .result-section { margin-top: 22px; }
+    .result-section h3 { margin: 0 0 8px; font-size: 17px; }
+    .result-section > p { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+    .review-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .review-actions p { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 13px; }
+    .key-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .key-entry .text-input { min-width: 0; }
+    .clear-key-button { min-width: 88px; }
+    .project-text-details {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--field);
+    }
+    .project-text-details summary { padding: 10px 12px; cursor: pointer; font-weight: 700; }
+    .project-text-details pre {
+      max-height: 360px;
+      margin: 0;
+      padding: 12px;
+      overflow: auto;
+      border-top: 1px solid var(--line);
+      font: inherit;
+      font-size: 13px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
     .review-output {
-      flex-basis: 100%;
       margin: 4px 0 0;
       color: var(--ink);
       font-size: 14px;
@@ -494,6 +513,7 @@
       .results-heading { flex-direction: column; }
       .form-actions { align-items: stretch; }
       .form-actions .glass-button { flex: 1; }
+      .key-entry { grid-template-columns: 1fr; }
       .metric-list { gap: 12px; }
       .page-footer { flex-direction: column; }
     }
@@ -581,6 +601,22 @@
         </form>
       </section>
 
+      <section class="workspace" aria-labelledby="review-key-title">
+        <div class="workspace-heading">
+          <div>
+            <p class="section-kicker">Optional AI review</p>
+            <h2 id="review-key-title">Connect a Gemini key</h2>
+            <p>Use a personal Google AI Studio key, or leave this blank if the app has a server key configured.</p>
+          </div>
+        </div>
+        <label class="field-label" for="gemini-api-key">Personal Gemini API key</label>
+        <div class="key-entry">
+          <input class="text-input" id="gemini-api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Google AI Studio API key">
+          <button class="glass-button clear-key-button" id="clear-key-button" type="button">Clear key</button>
+        </div>
+        <p class="field-help">Kept in this browser tab only; sent to the app only when you request a review. It is not saved on the server.</p>
+      </section>
+
       <section class="results" id="results" aria-labelledby="results-title" aria-live="polite" hidden>
         <div class="results-heading">
           <div>
@@ -609,12 +645,25 @@
           </dl>
         </div>
 
-        <div class="review-row">
-          <button class="glass-button" id="review-button" type="button" hidden>Get AI review</button>
-          <p id="review-hint">AI review is not configured for this app.</p>
-          <p class="error-message" id="review-error" role="alert" hidden></p>
-          <p class="review-output" id="review-output" hidden></p>
-        </div>
+        <section class="review-row result-section" aria-labelledby="project-content-title">
+          <h3 id="project-content-title">Project content read</h3>
+          <p>Review the text extracted from the GitHub repository or PowerPoint deck.</p>
+          <details class="project-text-details">
+            <summary>Show extracted project text</summary>
+            <pre id="project-text"></pre>
+          </details>
+        </section>
+
+        <section class="review-row result-section" aria-labelledby="review-title">
+          <h3 id="review-title">AI project review</h3>
+          <p>Ask Gemini to identify weaknesses and suggest five prioritized improvements after reading the project.</p>
+          <div class="review-actions">
+            <button class="glass-button" id="review-button" type="button">Get AI review</button>
+            <p id="review-hint">Enter a personal key or use the app's configured Gemini key.</p>
+            <p class="error-message" id="review-error" role="alert" hidden></p>
+            <p class="review-output" id="review-output" hidden></p>
+          </div>
+        </section>
       </section>
     </main>
 
@@ -637,11 +686,35 @@
     const analyzeLabel = document.getElementById("analyze-label");
     const inputError = document.getElementById("input-error");
     const results = document.getElementById("results");
+    const geminiApiKeyInput = document.getElementById("gemini-api-key");
+    const geminiApiKeyStorageKey = "hackscope.geminiApiKey";
     const inputTabs = [repoTab, slidesTab];
     let introDismissed = false;
     let inputMode = "repo";
     let currentResult = null;
     let aiReviewAvailable = false;
+    geminiApiKeyInput.value = sessionStorage.getItem(geminiApiKeyStorageKey) || "";
+
+    function updateReviewHint() {
+      document.getElementById("review-hint").textContent =
+        aiReviewAvailable || geminiApiKeyInput.value.trim()
+          ? "Optional review of project weaknesses and five prioritized improvements."
+          : "Enter a personal key or use the app's configured Gemini key.";
+    }
+
+    geminiApiKeyInput.addEventListener("input", () => {
+      const apiKey = geminiApiKeyInput.value.trim();
+      if (apiKey) sessionStorage.setItem(geminiApiKeyStorageKey, apiKey);
+      else sessionStorage.removeItem(geminiApiKeyStorageKey);
+      updateReviewHint();
+    });
+
+    document.getElementById("clear-key-button").addEventListener("click", () => {
+      geminiApiKeyInput.value = "";
+      sessionStorage.removeItem(geminiApiKeyStorageKey);
+      updateReviewHint();
+      geminiApiKeyInput.focus();
+    });
 
     function setIntroDismissed(dismissed) {
       introDismissed = dismissed;
@@ -705,6 +778,7 @@
       document.getElementById("review-error").hidden = true;
       document.getElementById("review-output").hidden = true;
       document.getElementById("review-output").textContent = "";
+      document.getElementById("project-text").textContent = "";
       selectInputMode("repo");
       document.getElementById("repo-url").focus();
     }
@@ -728,10 +802,11 @@
       document.getElementById("readme-length").textContent = formatCount(data.readme_length || data.description_length);
       document.getElementById("tag-count").textContent = formatCount(data.tag_count);
       document.getElementById("demo-video").textContent = data.has_demo_video ? "Yes" : "No / unknown";
-      document.getElementById("review-button").hidden = !aiReviewAvailable;
-      document.getElementById("review-hint").textContent = aiReviewAvailable
-        ? "Optional review of project weaknesses and five prioritized improvements."
-        : "AI review is not configured for this app.";
+      document.getElementById("project-text").textContent = data.project_text;
+      document.getElementById("review-error").hidden = true;
+      document.getElementById("review-output").hidden = true;
+      document.getElementById("review-output").textContent = "";
+      updateReviewHint();
       results.hidden = false;
       document.getElementById("results-title").focus();
     }
@@ -791,7 +866,11 @@
         const response = await fetch("/api/suggestions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ project_text: currentResult.project_text, score: currentResult.score })
+          body: JSON.stringify({
+            project_text: currentResult.project_text,
+            score: currentResult.score,
+            api_key: geminiApiKeyInput.value.trim() || undefined
+          })
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "AI review could not be completed.");
@@ -815,7 +894,10 @@
         const data = await response.json();
         if (!response.ok) throw new Error("Unavailable");
         aiReviewAvailable = data.suggestions_available;
-        status.textContent = aiReviewAvailable ? "Model ready · AI review available" : "Model ready · Local scoring";
+        status.textContent = aiReviewAvailable
+          ? "Model ready · Gemini review available"
+          : "Model ready · Personal Gemini key supported";
+        updateReviewHint();
       } catch (_error) {
         status.textContent = "Local service unavailable";
       }

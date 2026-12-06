@@ -1,12 +1,12 @@
 import os
 import sys
 
-from anthropic import Anthropic
+from google import genai
 
 from input_handling import extract_github, extract_pptx, score_project
 
 
-CLAUDE_MODEL = "claude-sonnet-5-5"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 
 def get_project_features(source: str) -> dict:
@@ -15,14 +15,16 @@ def get_project_features(source: str) -> dict:
     return extract_pptx(source)
 
 
-def get_suggestions(project_text: str, rough_score: float) -> str:
-    api_key = os.getenv("ANTHROPIC_API_KEY")
-    if not api_key:
+def get_suggestions(
+    project_text: str, rough_score: float, api_key: str | None = None
+) -> str:
+    effective_api_key = api_key or os.getenv("GEMINI_API_KEY")
+    if not effective_api_key:
         raise RuntimeError(
-            "ANTHROPIC_API_KEY is missing. Set it as an environment variable before requesting suggestions."
+            "A Gemini API key is required. Enter one in the app or set GEMINI_API_KEY."
         )
 
-    client = Anthropic(api_key=api_key)
+    client = genai.Client(api_key=effective_api_key)
     prompt = (
         "This project received a rough hackathon win score of "
         f"{rough_score:.4f}. The score is not a calibrated probability.\n\n"
@@ -32,16 +34,14 @@ def get_suggestions(project_text: str, rough_score: float) -> str:
         "improvements, ordered from highest to lowest priority."
     )
 
-    response = client.messages.create(
-        model=CLAUDE_MODEL,
-        max_tokens=1200,
-        messages=[{"role": "user", "content": prompt}],
+    response = client.models.generate_content(
+        model=GEMINI_MODEL,
+        contents=prompt,
+        config={"max_output_tokens": 1200},
     )
-    return "\n".join(
-        block.text
-        for block in response.content
-        if getattr(block, "text", None)
-    )
+    if not response.text:
+        raise RuntimeError("Gemini returned an empty review.")
+    return response.text
 
 
 def main() -> None:
