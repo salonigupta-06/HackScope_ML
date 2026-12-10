@@ -1,14 +1,35 @@
 from io import BytesIO
+import base64
+import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+import numpy as np
+import pandas as pd
 from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE_TYPE
+import requests
 
 from app import app as web_app
-from input_handling import extract_pptx, parse_github_url, score_project
-from llm_suggestions import get_challenge_fit, get_suggestions
+from input_handling import (
+    _PageTextParser,
+    _extract_shape_text,
+    extract_event_context,
+    extract_github,
+    extract_pptx,
+    github_headers,
+    normalize_model_text,
+    parse_github_url,
+    score_project,
+)
+from llm_suggestions import (
+    get_challenge_fit,
+    get_rubric_assessment,
+    get_suggestions,
+)
+from train_baseline import build_features
 
 
 class HackScopeInputTests(unittest.TestCase):
@@ -20,6 +41,88 @@ class HackScopeInputTests(unittest.TestCase):
     def test_github_url_parser_rejects_non_repository_url(self):
         with self.assertRaises(ValueError):
             parse_github_url("https://github.com/pallets")
+
+    def test_github_url_parser_rejects_non_repository_paths(self):
+        for url in (
+            "https://github.com/orgs/name",
+            "https://github.com/owner/.git",
+            "https://github.com/users/name",
+        ):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                parse_github_url(url)
+
+    def test_github_headers_include_optional_token(self):
+        with patch.dict("os.environ", {"GITHUB_TOKEN": "test-token"}):
+            self.assertEqual(
+                github_headers()["Authorization"], "Bearer test-token"
+            )
+
+    def test_github_extraction_uses_topics_from_repo_response(self):
+        repository_response = Mock()
+        repository_response.json.return_value = {
+            "name": "project",
+            "description": "A demo",
+            "language": "Python",
+            "topics": ["accessibility", "ml"],
+        }
+        readme_response = Mock(status_code=200)
+        readme_response.json.return_value = {
+            "content": base64.b64encode(b"README content").decode("ascii")
+        }
+        with patch("input_handling.requests.Session") as session_factory:
+            session_factory.return_value.get.side_effect = [
+                repository_response,
+                readme_response,
+            ]
+
+            features = extract_github("https://github.com/example/project")
+
+        self.assertEqual(features["tag_count"], 2)
+        self.assertIn("accessibility ml", features["text"])
+        self.assertIn("README content", features["text"])
+        self.assertEqual(session_factory.return_value.get.call_count, 2)
+
+    def test_event_page_text_parser_skips_scripts_and_reads_description(self):
+        parser = _PageTextParser()
+        parser.feed(
+            '<html><head><title>Build Fest</title>'
+            '<meta name="description" content="Judging details"></head>'
+            '<body><p>Impact matters</p><script>ignore this</script></body></html>'
+        )
+
+        self.assertEqual(" ".join(parser.title_parts), "Build Fest")
+        self.assertEqual(parser.description, "Judging details")
+        self.assertNotIn("ignore this", " ".join(parser.parts))
+
+    def test_event_page_fetch_rejects_private_addresses(self):
+        with patch("input_handling.requests.Session") as session_factory:
+            with self.assertRaisesRegex(ValueError, "public host"):
+                extract_event_context("http://127.0.0.1/")
+
+        session_factory.return_value.get.assert_not_called()
+
+    def test_event_page_fetch_extracts_title_description_and_body(self):
+        response = Mock()
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        response.is_redirect = False
+        response.headers = {"Content-Type": "text/html; charset=utf-8"}
+        response.encoding = "utf-8"
+        response.iter_content.return_value = [
+            b'<title>Build Fest</title><meta name="description" '
+            b'content="Judging rules"><p>Impact and execution</p>'
+        ]
+        with patch(
+            "input_handling.socket.getaddrinfo",
+            return_value=[(None, None, None, None, ("8.8.8.8", 443))],
+        ), patch("input_handling.requests.Session") as session_factory:
+            session_factory.return_value.get.return_value = response
+
+            context = extract_event_context("https://hackathon.example/event")
+
+        self.assertIn("Build Fest", context)
+        self.assertIn("Judging rules", context)
+        self.assertIn("Impact and execution", context)
 
     def test_pptx_extraction_returns_model_features(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -36,7 +139,67 @@ class HackScopeInputTests(unittest.TestCase):
         self.assertIn("HackScope", features["text"])
         self.assertEqual(features["tag_count"], 0)
         self.assertEqual(features["has_demo_video"], 0)
-        self.assertGreater(features["readme_length"] if features["readme_length"] else features["description_length"], 0)
+        self.assertGreater(len(features["text"]), 0)
+
+    def test_pptx_extraction_includes_table_and_speaker_notes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "deck.pptx"
+            presentation = Presentation()
+            slide = presentation.slides.add_slide(presentation.slide_layouts[6])
+            table = slide.shapes.add_table(1, 2, 0, 0, 4_000_000, 1_000_000).table
+            table.cell(0, 0).text = "Impact"
+            table.cell(0, 1).text = "High"
+            slide.notes_slide.notes_text_frame.text = "We tested with users."
+            presentation.save(path)
+
+            features = extract_pptx(str(path))
+
+        self.assertIn("Impact", features["text"])
+        self.assertIn("High", features["text"])
+        self.assertIn("We tested with users.", features["text"])
+
+    def test_grouped_powerpoint_shapes_are_walked_recursively(self):
+        child = Mock(
+            has_text_frame=True,
+            text="Nested implementation details",
+            has_table=False,
+            shape_type=MSO_SHAPE_TYPE.AUTO_SHAPE,
+        )
+        group = Mock(
+            has_text_frame=False,
+            has_table=False,
+            shape_type=MSO_SHAPE_TYPE.GROUP,
+            shapes=[child],
+        )
+
+        self.assertEqual(
+            _extract_shape_text(group), ["Nested implementation details"]
+        )
+
+    def test_training_features_read_numpy_arrow_columns(self):
+        frame = pd.DataFrame(
+            {
+                "title": ["Project"],
+                "tagline": ["A useful tool"],
+                "description": ["Description."],
+                "readmes": [np.array([{"content": "README technical details"}])],
+                "built_with": [np.array(["Python", "Flask"])],
+                "is_winner": [True],
+            }
+        )
+
+        features, labels = build_features(frame)
+
+        self.assertEqual(list(features.columns), ["text"])
+        self.assertIn("README technical details", features.iloc[0]["text"])
+        self.assertIn("Python Flask", features.iloc[0]["text"])
+        self.assertEqual(labels.tolist(), [True])
+
+    def test_model_text_normalization_removes_urls(self):
+        self.assertEqual(
+            normalize_model_text("Working at https://example.com/demo."),
+            "Working at  ",
+        )
 
     def test_saved_model_accepts_feature_row(self):
         features = {
@@ -49,6 +212,14 @@ class HackScopeInputTests(unittest.TestCase):
         score = score_project(features)
         self.assertGreaterEqual(score, 0.0)
         self.assertLessEqual(score, 1.0)
+        changed_metadata = {
+            **features,
+            "description_length": 100000,
+            "readme_length": 0,
+            "tag_count": 0,
+            "has_demo_video": 0,
+        }
+        self.assertEqual(score, score_project(changed_metadata))
 
 
 class HackScopeWebTests(unittest.TestCase):
@@ -85,7 +256,30 @@ class HackScopeWebTests(unittest.TestCase):
         payload = response.get_json()
         self.assertEqual(payload["score"], 0.312)
         self.assertEqual(payload["tag_count"], 2)
+        self.assertEqual(payload["document_text_length"], 120)
+        self.assertEqual(payload["document_text_label"], "README text")
         self.assertEqual(payload["source_name"], "https://github.com/example/project")
+
+    def test_missing_github_readme_is_reported_as_zero(self):
+        features = {
+            "text": "Repository without a README",
+            "description_length": 27,
+            "readme_length": 0,
+            "tag_count": 0,
+            "has_demo_video": 0,
+        }
+        with patch("app.extract_github", return_value=features), patch(
+            "app.score_project", return_value=0.25
+        ):
+            response = self.client.post(
+                "/api/analyze",
+                json={"url": "https://github.com/example/project"},
+            )
+
+        payload = response.get_json()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(payload["description_length"], 27)
+        self.assertEqual(payload["document_text_length"], 0)
 
     def test_pptx_upload_is_analyzed(self):
         presentation = Presentation()
@@ -114,6 +308,8 @@ class HackScopeWebTests(unittest.TestCase):
         self.assertAlmostEqual(payload["score"], 0.697)
         self.assertEqual(payload["base_score"], 0.61)
         self.assertEqual(payload["challenge_fit_score"], 90)
+        self.assertEqual(payload["document_text_label"], "Slide and notes text")
+        self.assertGreater(payload["document_text_length"], 0)
         self.assertEqual(
             payload["problem_statement"], "Improve accessible transit."
         )
@@ -130,6 +326,41 @@ class HackScopeWebTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 400)
 
+    def test_github_not_found_is_returned_as_404(self):
+        upstream_response = Mock(status_code=404, headers={})
+        upstream_request = requests.Request(
+            "GET", "https://api.github.com/repos/example/missing"
+        ).prepare()
+        error = requests.HTTPError(
+            "Not found", response=upstream_response, request=upstream_request
+        )
+        with patch("app.extract_github", side_effect=error):
+            response = self.client.post(
+                "/api/analyze",
+                json={"url": "https://github.com/example/missing"},
+            )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertIn("not found", response.get_json()["error"].lower())
+
+    def test_github_rate_limit_is_returned_as_429(self):
+        upstream_response = Mock(
+            status_code=403, headers={"X-RateLimit-Remaining": "0"}
+        )
+        upstream_request = requests.Request(
+            "GET", "https://api.github.com/repos/example/project"
+        ).prepare()
+        error = requests.HTTPError(
+            "Rate limit", response=upstream_response, request=upstream_request
+        )
+        with patch("app.extract_github", side_effect=error):
+            response = self.client.post(
+                "/api/analyze",
+                json={"url": "https://github.com/example/project"},
+            )
+
+        self.assertEqual(response.status_code, 429)
+        self.assertIn("GITHUB_TOKEN", response.get_json()["error"])
     def test_analysis_blends_challenge_fit_with_baseline_score(self):
         features = {
             "text": "A project for accessible transit",
@@ -173,6 +404,65 @@ class HackScopeWebTests(unittest.TestCase):
                 json={
                     "url": "https://github.com/example/project",
                     "problem_statement": "Improve accessible transit.",
+                },
+            )
+
+        self.assertEqual(response.status_code, 503)
+        extract_github.assert_not_called()
+
+    def test_rubric_analysis_returns_weighted_score_and_evidence(self):
+        features = {
+            "text": "A project for accessible transit",
+            "description_length": 32,
+            "readme_length": 100,
+            "tag_count": 2,
+            "has_demo_video": 0,
+        }
+        criteria = [
+            {"name": "Impact", "weight": 25.0, "score": 50, "evidence": "Need is described."},
+            {"name": "Execution", "weight": 75.0, "score": 100, "evidence": "Working demo is shown."},
+        ]
+        with patch("app.extract_github", return_value=features), patch(
+            "app.score_project", return_value=0.4
+        ), patch(
+            "app.extract_event_context", return_value="Build Fest event details"
+        ) as extract_event, patch(
+            "app.get_rubric_assessment", return_value=(87.5, criteria)
+        ) as assess:
+            response = self.client.post(
+                "/api/analyze",
+                json={
+                    "url": "https://github.com/example/project",
+                    "hackathon_url": "https://example.org/hackathon",
+                    "judging_rubric": "Impact 25%, execution 75%",
+                    "api_key": "personal-key",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertEqual(payload["score_mode"], "judging_rubric")
+        self.assertEqual(payload["score"], 0.875)
+        self.assertEqual(payload["base_score"], 0.4)
+        self.assertEqual(payload["rubric_criteria"], criteria)
+        extract_event.assert_called_once_with("https://example.org/hackathon")
+        assess.assert_called_once_with(
+            features["text"],
+            judging_rubric="Impact 25%, execution 75%",
+            event_context="Build Fest event details",
+            problem_statement="",
+            api_key="personal-key",
+        )
+
+    def test_rubric_assessment_requires_a_gemini_key(self):
+        with patch.dict("os.environ", {"GEMINI_API_KEY": ""}), patch(
+            "app.extract_github"
+        ) as extract_github:
+            response = self.client.post(
+                "/api/analyze",
+                json={
+                    "url": "https://github.com/example/project",
+                    "judging_rubric": "Impact 40%, execution 60%",
                 },
             )
 
@@ -263,6 +553,54 @@ class GeminiSuggestionTests(unittest.TestCase):
             client.models.generate_content.call_args.kwargs["model"],
             "gemini-3.5-flash-lite",
         )
+
+    def test_rubric_assessment_calculates_weighted_score(self):
+        response_data = {
+            "criteria": [
+                {"name": "Impact", "weight": 1, "score": 50, "evidence": "Impact described."},
+                {"name": "Execution", "weight": 3, "score": 100, "evidence": "Demo shown."},
+            ]
+        }
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "test-key"}), patch(
+            "llm_suggestions.genai.Client"
+        ) as client_factory:
+            client = client_factory.return_value
+            client.models.generate_content.return_value.text = json.dumps(response_data)
+
+            score, criteria = get_rubric_assessment(
+                "Project text",
+                judging_rubric="Impact 25%, execution 75%",
+                event_context="Build Fest",
+            )
+
+        self.assertEqual(score, 87.5)
+        self.assertEqual(
+            criteria,
+            [
+                {"name": "Impact", "weight": 25.0, "score": 50, "evidence": "Impact described."},
+                {"name": "Execution", "weight": 75.0, "score": 100, "evidence": "Demo shown."},
+            ],
+        )
+        prompt = client.models.generate_content.call_args.kwargs["contents"]
+        self.assertIn("Impact 25%", prompt)
+        self.assertIn("Build Fest", prompt)
+
+    def test_rubric_assessment_rejects_invalid_scores(self):
+        invalid_response = {
+            "criteria": [
+                {"name": "Impact", "weight": 1, "score": 110, "evidence": "Evidence."},
+                {"name": "Execution", "weight": 1, "score": 80, "evidence": "Evidence."},
+            ]
+        }
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "test-key"}), patch(
+            "llm_suggestions.genai.Client"
+        ) as client_factory:
+            client_factory.return_value.models.generate_content.return_value.text = (
+                json.dumps(invalid_response)
+            )
+
+            with self.assertRaises(RuntimeError):
+                get_rubric_assessment("Project text")
 
 
 if __name__ == "__main__":

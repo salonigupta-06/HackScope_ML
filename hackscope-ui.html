@@ -659,7 +659,17 @@
           <div class="problem-statement-field">
             <label class="field-label" for="problem-statement">Hackathon question or problem statement <span>(optional)</span></label>
             <textarea class="text-area" id="problem-statement" name="problem_statement" maxlength="4000" placeholder="Paste the challenge prompt so Gemini can assess how well your project addresses it."></textarea>
-            <p class="field-help">When provided, Gemini scores challenge fit and blends it with the baseline: 70% ML signal + 30% challenge fit. Requires a Gemini key in Settings or on the server.</p>
+            <p class="field-help">Used for challenge-fit scoring. If you also provide a rubric or event URL, it becomes context for that rubric assessment. Requires a Gemini key.</p>
+          </div>
+          <div class="problem-statement-field">
+            <label class="field-label" for="hackathon-url">Hackathon page URL <span>(optional)</span></label>
+            <input class="text-input" id="hackathon-url" name="hackathon_url" type="url" inputmode="url" placeholder="https://...">
+            <p class="field-help">The page is read for event details and judging criteria. Requires a Gemini key.</p>
+          </div>
+          <div class="problem-statement-field">
+            <label class="field-label" for="judging-rubric">Judging rubric <span>(optional)</span></label>
+            <textarea class="text-area" id="judging-rubric" name="judging_rubric" maxlength="4000" placeholder="Paste criteria and weights, for example: impact 40%, technical execution 30%, originality 20%, presentation 10%."></textarea>
+            <p class="field-help">When a rubric or event URL is provided, the result is a weighted rubric assessment with evidence, not a win probability. If omitted, usual hackathon criteria are used.</p>
           </div>
           <div class="form-actions">
             <button class="glass-button analyze-button" id="analyze-button" type="submit">
@@ -696,11 +706,17 @@
               <p><strong>Problem statement:</strong> <span id="problem-statement-result"></span></p>
               <p class="score-caveat">Heuristic blend; this is not a calibrated probability.</p>
             </div>
+            <div class="challenge-summary" id="judging-summary" hidden>
+              <p><strong>Baseline ML signal:</strong> <span id="judging-base-score"></span></p>
+              <p><strong>Criteria and evidence:</strong></p>
+              <ul id="judging-criteria"></ul>
+              <p class="score-caveat">Rubric assessment, not a prediction of winning.</p>
+            </div>
           </div>
           <dl class="metric-list">
             <div><dt>Text analyzed</dt><dd id="text-length">--</dd></div>
             <div><dt>Description length</dt><dd id="description-length">--</dd></div>
-            <div><dt>README or slide text</dt><dd id="readme-length">--</dd></div>
+            <div><dt id="document-text-label">README text</dt><dd id="readme-length">--</dd></div>
             <div><dt>Repository topics</dt><dd id="tag-count">--</dd></div>
             <div><dt>Demo video</dt><dd id="demo-video">--</dd></div>
           </dl>
@@ -747,7 +763,7 @@
       <input class="text-input" id="gemini-api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini API key">
       <button class="glass-button clear-key-button" id="clear-key-button" type="button">Clear key</button>
     </div>
-    <p class="field-help">Stored in this browser tab's session only. The app sends it to Gemini only for challenge scoring or AI review; it is not saved by the app.</p>
+    <p class="field-help">Stored in this browser tab's session only. The app sends it to Gemini only for challenge/rubric scoring or AI review; it is not saved by the app.</p>
   </dialog>
 
   <script>
@@ -764,6 +780,8 @@
     const inputError = document.getElementById("input-error");
     const results = document.getElementById("results");
     const problemStatementInput = document.getElementById("problem-statement");
+    const hackathonUrlInput = document.getElementById("hackathon-url");
+    const judgingRubricInput = document.getElementById("judging-rubric");
     const geminiApiKeyInput = document.getElementById("gemini-api-key");
     const settingsDialog = document.getElementById("settings-dialog");
     const geminiApiKeyStorageKey = "hackscope.geminiApiKey";
@@ -881,26 +899,32 @@
       currentResult = data;
       const percentage = Math.max(0, Math.min(100, data.score * 100));
       const hasChallengeFit = Number.isFinite(data.challenge_fit_score);
+      const hasJudgingRubric = data.score_mode === "judging_rubric";
       document.getElementById("result-source").textContent = data.source_name;
       document.getElementById("score-value").textContent = `${percentage.toFixed(1)}%`;
-      document.getElementById("score-label").textContent = hasChallengeFit
-        ? "Context-adjusted rough win signal"
-        : "Rough win signal";
-      document.getElementById("score-caveat").textContent = hasChallengeFit
-        ? "70% baseline ML signal + 30% Gemini challenge fit. Not calibrated."
-        : "A model signal, not a calibrated probability.";
+      document.getElementById("score-label").textContent = hasJudgingRubric
+        ? "Weighted judging-rubric score"
+        : hasChallengeFit ? "Context-adjusted rough win signal" : "Rough win signal";
+      document.getElementById("score-caveat").textContent = hasJudgingRubric
+        ? "Evidence-based rubric assessment, not a win probability."
+        : hasChallengeFit
+          ? "70% baseline ML signal + 30% Gemini challenge fit. Not calibrated."
+          : "A model signal, not a calibrated probability.";
       document.getElementById("score-meter").setAttribute(
         "aria-label",
-        hasChallengeFit ? "Context-adjusted rough win signal" : "Rough win signal"
+        hasJudgingRubric ? "Weighted judging-rubric score"
+          : hasChallengeFit ? "Context-adjusted rough win signal" : "Rough win signal"
       );
       document.getElementById("score-meter").setAttribute("aria-valuenow", percentage.toFixed(1));
       document.getElementById("score-fill").style.width = `${percentage}%`;
       document.getElementById("text-length").textContent = formatCount(data.text_length);
       document.getElementById("description-length").textContent = formatCount(data.description_length);
-      document.getElementById("readme-length").textContent = formatCount(data.readme_length || data.description_length);
+      document.getElementById("document-text-label").textContent = data.document_text_label;
+      document.getElementById("readme-length").textContent = formatCount(data.document_text_length);
       document.getElementById("tag-count").textContent = formatCount(data.tag_count);
       document.getElementById("demo-video").textContent = data.has_demo_video ? "Yes" : "No / unknown";
       document.getElementById("challenge-summary").hidden = !hasChallengeFit;
+      document.getElementById("judging-summary").hidden = !hasJudgingRubric;
       if (hasChallengeFit) {
         document.getElementById("base-score-value").textContent =
           `${(data.base_score * 100).toFixed(1)}%`;
@@ -910,6 +934,18 @@
           data.challenge_fit_reasoning;
         document.getElementById("problem-statement-result").textContent =
           data.problem_statement;
+      }
+      if (hasJudgingRubric) {
+        document.getElementById("judging-base-score").textContent =
+          `${(data.base_score * 100).toFixed(1)}%`;
+        const criteriaList = document.getElementById("judging-criteria");
+        criteriaList.replaceChildren();
+        data.rubric_criteria.forEach((criterion) => {
+          const item = document.createElement("li");
+          item.textContent =
+            `${criterion.name} (${criterion.weight}% weight): ${criterion.score}/100 - ${criterion.evidence}`;
+          criteriaList.appendChild(item);
+        });
       }
       document.getElementById("project-text").textContent = data.project_text;
       document.getElementById("review-error").hidden = true;
@@ -926,6 +962,8 @@
       results.hidden = true;
       const requestOptions = { method: "POST" };
       const problemStatement = problemStatementInput.value.trim();
+      const hackathonUrl = hackathonUrlInput.value.trim();
+      const judgingRubric = judgingRubricInput.value.trim();
       const apiKey = geminiApiKeyInput.value.trim();
 
       if (inputMode === "repo") {
@@ -939,7 +977,10 @@
         requestOptions.body = JSON.stringify({
           url,
           problem_statement: problemStatement,
-          api_key: problemStatement ? apiKey || undefined : undefined
+          hackathon_url: hackathonUrl,
+          judging_rubric: judgingRubric,
+          api_key: (problemStatement || hackathonUrl || judgingRubric)
+            ? apiKey || undefined : undefined
         });
       } else {
         const file = document.getElementById("pptx-file").files[0];
@@ -951,7 +992,11 @@
         const body = new FormData();
         body.append("file", file);
         body.append("problem_statement", problemStatement);
-        if (problemStatement && apiKey) body.append("api_key", apiKey);
+        body.append("hackathon_url", hackathonUrl);
+        body.append("judging_rubric", judgingRubric);
+        if ((problemStatement || hackathonUrl || judgingRubric) && apiKey) {
+          body.append("api_key", apiKey);
+        }
         requestOptions.body = body;
       }
 
