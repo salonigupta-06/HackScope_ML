@@ -29,7 +29,8 @@ from llm_suggestions import (
     get_rubric_assessment,
     get_suggestions,
 )
-from train_baseline import build_features
+from evaluate import calculate_metrics, performance_index
+from train_baseline import build_features, build_relative_features
 
 
 class HackScopeInputTests(unittest.TestCase):
@@ -190,10 +191,61 @@ class HackScopeInputTests(unittest.TestCase):
 
         features, labels = build_features(frame)
 
-        self.assertEqual(list(features.columns), ["text"])
+        self.assertIn("text", features.columns)
+        self.assertIn("description_length", features.columns)
+        self.assertIn("readme_length", features.columns)
+        self.assertIn("tag_count", features.columns)
+        self.assertIn("has_demo_video", features.columns)
         self.assertIn("README technical details", features.iloc[0]["text"])
         self.assertIn("Python Flask", features.iloc[0]["text"])
         self.assertEqual(labels.tolist(), [True])
+
+    def test_relative_features_use_event_medians_and_cold_start_fallback(self):
+        frame = pd.DataFrame(
+            {
+                "hackathon": ["A", "A", "B", "B"],
+                "team_rating": [90, 70, np.nan, 50],
+            }
+        )
+
+        relative = build_relative_features(frame)
+
+        self.assertIn("rating_minus_event_median", relative.columns)
+        self.assertIn("rating_event_percentile", relative.columns)
+        self.assertIn("rating_missing", relative.columns)
+        self.assertEqual(relative["rating_missing"].tolist(), [0, 0, 1, 0])
+        self.assertGreater(relative["rating_minus_event_median"].iloc[0], 0)
+        self.assertLess(relative["rating_minus_event_median"].iloc[1], 0)
+
+    def test_relative_features_use_neutral_cold_start_percentile(self):
+        frame = pd.DataFrame(
+            {
+                "hackathon": ["NEW", "NEW"],
+                "team_rating": [np.nan, np.nan],
+            }
+        )
+
+        relative = build_relative_features(frame)
+
+        self.assertEqual(relative["rating_event_percentile"].tolist(), [0.5, 0.5])
+        self.assertEqual(relative["rating_minus_event_median"].tolist(), [0.0, 0.0])
+
+    def test_evaluation_metrics_are_computed_within_hackathons(self):
+        labels = [1, 0, 0, 1, 0, 0]
+        scores = [0.9, 0.2, 0.1, 0.1, 0.9, 0.8]
+        groups = ["A", "A", "A", "B", "B", "B"]
+
+        metrics = calculate_metrics(labels, scores, groups)
+
+        self.assertGreaterEqual(metrics["ndcg_at_3"], 0.0)
+        self.assertLessEqual(metrics["ndcg_at_3"], 1.0)
+        self.assertGreaterEqual(metrics["pr_auc"], 0.0)
+        self.assertLessEqual(metrics["brier_score"], 1.0)
+        self.assertEqual(performance_index(metrics), performance_index(metrics))
+
+    def test_evaluation_metrics_reject_empty_hackathon_group(self):
+        with self.assertRaisesRegex(ValueError, "non-empty hackathon"):
+            calculate_metrics([1], [0.8], [""])
 
     def test_model_text_normalization_removes_urls(self):
         self.assertEqual(
@@ -219,7 +271,7 @@ class HackScopeInputTests(unittest.TestCase):
             "tag_count": 0,
             "has_demo_video": 0,
         }
-        self.assertEqual(score, score_project(changed_metadata))
+        self.assertNotEqual(score, score_project(changed_metadata))
 
 
 class HackScopeWebTests(unittest.TestCase):

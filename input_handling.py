@@ -132,6 +132,12 @@ def normalize_model_text(text: str) -> str:
     return re.sub(r"(?i)\b(?:https?://|www\.)\S+", " ", text)
 
 
+def clean_text(value: object) -> str:
+    if value is None:
+        return ""
+    return str(value)
+
+
 def parse_github_url(url: str) -> tuple[str, str]:
     try:
         parsed = urlparse(url.strip())
@@ -274,10 +280,19 @@ def _extract_shape_text(shape) -> list[str]:
 
 def score_project(features: dict) -> float:
     saved = _load_model()
-    if saved["feature_columns"] == ["text"]:
-        model_input = [normalize_model_text(features["text"])]
-    else:
-        model_input = pd.DataFrame([features], columns=saved["feature_columns"])
+    model_input = pd.DataFrame(
+        [
+            {
+                column: (
+                    normalize_model_text(clean_text(features.get("text", "")))
+                    if column == "text"
+                    else features.get(column, 0)
+                )
+                for column in saved["feature_columns"]
+            }
+        ],
+        columns=saved["feature_columns"],
+    )
     return float(saved["pipeline"].predict_proba(model_input)[0, 1])
 
 

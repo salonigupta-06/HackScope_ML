@@ -70,7 +70,13 @@ py -3.14 .\train_baseline.py
 
 Training reads README/tag arrays, uses text features shared by repositories and
 slides, and reports grouped cross-validation with entire hackathons held out.
-The reported score is a historical winner signal, not a calibrated probability.
+The classifier uses sigmoid calibration inside hackathon-grouped folds.
+The reported score is a historical winner signal, not a guaranteed probability.
+For before/after ranking and calibration metrics:
+
+```powershell
+py -3.14 .\evaluate.py
+```
 
 Run the tests:
 

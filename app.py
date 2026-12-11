@@ -42,7 +42,8 @@ def health():
 
 
 @app.errorhandler(RequestEntityTooLarge)
-def file_too_large(_error):
+def file_too_large(error):
+    app.logger.warning("Request rejected because upload was too large: %s", error)
     return jsonify({"error": "The upload is too large. Keep PowerPoint files under 4 MB."}), 413
 
 

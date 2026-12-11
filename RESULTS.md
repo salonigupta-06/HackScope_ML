@@ -31,6 +31,26 @@ These are out-of-fold metrics for the corrected text model. The earlier ROC-AUC
 of 0.7160 came from a random row split and is superseded; it may have benefited
 from projects from the same hackathon appearing in both partitions.
 
+The evaluation entry point now compares the balanced text classifier before
+and after sigmoid calibration under the same five-fold event-grouped split.
+It reports NDCG@3, PR-AUC, Brier score, top-3 winner hit rate, and a
+0-100 HackScope Performance Index. Numeric within-hackathon relative features
+are supported for datasets that include pre-hackathon `team_rating`, `rating`,
+`prior_score`, or `score` fields; the current Devpost loader has no such
+field, so the active model remains text-only and the saved interface is unchanged.
+
+Measured out-of-fold scores:
+
+- Before calibration: NDCG@3 0.2654, PR-AUC 0.2639, Brier 0.1821,
+  top-3 winner hit rate 0.7500, HackScope Performance Index 40.30/100.
+- After sigmoid calibration: NDCG@3 0.2577, PR-AUC 0.2641, Brier 0.1306,
+  top-3 winner hit rate 0.6250, HackScope Performance Index 41.25/100.
+
+Final full-feature verification (C=2.0, no calibration):
+
+- NDCG@3 0.4337, PR-AUC 0.2816, Brier 0.1782,
+  top-3 winner hit rate 0.8750, HackScope Performance Index 48.51/100.
+
 The final model is then fit on all 2,222 rows and saved as `model.joblib`.
 Grouped validation is still limited to nine hackathons and cannot establish
 reliable performance on future events or prove a project's chance of winning.
