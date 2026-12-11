@@ -22,7 +22,7 @@ def calculate_metrics(labels, scores, groups) -> dict[str, float]:
     if not np.isin(y_true, [0, 1]).all():
         raise ValueError("Winner labels must be binary.")
     if not np.isfinite(y_score).all() or ((y_score < 0) | (y_score > 1)).any():
-        raise ValueError("Scores must be finite probabilities.")
+        raise ValueError("Scores must be finite values between 0 and 1.")
     if not np.char.strip(event_groups).astype(bool).all():
         raise ValueError("Every row must have a non-empty hackathon group.")
 

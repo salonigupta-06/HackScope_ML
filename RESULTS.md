@@ -68,7 +68,7 @@ reliable performance on future events or prove a project's chance of winning.
 
 - The Devpost data labels winners, not judge-level rubric scores.
 - GitHub and slide content still differ from Devpost project descriptions.
-- ROC-AUC and ranking scores are not calibrated probabilities.
+- ROC-AUC and ranking scores are not calibration guarantees.
 - The dataset is small, covers only nine hackathons, and may not transfer to
   new events or judging conventions.
 - The research-use licence and README truncation limit should be considered

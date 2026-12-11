@@ -3,6 +3,7 @@ import base64
 import json
 import tempfile
 import unittest
+import os
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -16,6 +17,7 @@ from app import app as web_app
 from input_handling import (
     _PageTextParser,
     _extract_shape_text,
+    explain_project,
     extract_event_context,
     extract_github,
     extract_pptx,
@@ -276,18 +278,179 @@ class HackScopeInputTests(unittest.TestCase):
 
 class HackScopeWebTests(unittest.TestCase):
     def setUp(self):
+        self.gemini_env_patch = patch.dict(os.environ, {"GEMINI_API_KEY": ""})
+        self.gemini_env_patch.start()
         web_app.config["TESTING"] = True
         self.client = web_app.test_client()
+
+    def tearDown(self):
+        self.gemini_env_patch.stop()
 
     def test_home_serves_the_frontend(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"How HackScope works", response.data)
-        self.assertIn(b"Open settings", response.data)
-        self.assertIn(b"settings-dialog", response.data)
-        self.assertIn(b"problem-statement", response.data)
-        self.assertIn(b"Show extracted project text", response.data)
+        html = response.data.decode("utf-8")
+        required_ids = (
+            "analyze-form",
+            "analyze-button",
+            "reset-button",
+            "reset-results",
+            "repo-tab",
+            "slides-tab",
+            "repo-panel",
+            "slides-panel",
+            "repo-url",
+            "pptx-file",
+            "problem-statement",
+            "hackathon-url",
+            "judging-rubric",
+            "input-error",
+            "results",
+            "result-source",
+            "score-value",
+            "score-label",
+            "score-meter",
+            "score-fill",
+            "score-caveat",
+            "base-score-value",
+            "challenge-fit-value",
+            "challenge-fit-reasoning",
+            "judging-summary",
+            "judging-criteria",
+            "judging-base-score",
+            "project-text",
+            "text-length",
+            "description-length",
+            "readme-length",
+            "tag-count",
+            "demo-video",
+            "document-text-label",
+            "review-button",
+            "review-output",
+            "review-hint",
+            "review-error",
+            "service-status",
+            "service-banner",
+            "retry-connection",
+            "segment-indicator",
+            "prompt-toggle",
+            "event-toggle",
+            "rubric-toggle",
+            "file-drop-zone",
+            "button-spinner",
+            "loading-step-label",
+            "rating-panel",
+            "score-change",
+            "settings-button",
+            "settings-dialog",
+            "settings-close-button",
+            "gemini-api-key",
+            "clear-key-button",
+            "dismiss-intro",
+            "show-intro",
+            "intro",
+        )
+        for element_id in required_ids:
+            with self.subTest(element_id=element_id):
+                self.assertEqual(html.count(f'id="{element_id}"'), 1)
+        self.assertIn("aria-live=\"polite\"", html)
+        self.assertIn("role=\"meter\"", html)
+        self.assertIn("prefers-reduced-motion: reduce", html)
+        self.assertIn("Stored in this browser tab's session only.", html)
+        self.assertIn(
+            '<output id="score-value" for="score-meter">0</output>'
+            '<span class="rating-denominator">/ 100</span>',
+            html,
+        )
         response.close()
+
+    @staticmethod
+    def local_features():
+        return {
+            "text": (
+                "Accessibility study app. Includes a working demo, clear setup, "
+                "tests, and outcomes for student users."
+            ),
+            "description_length": 180,
+            "readme_length": 420,
+            "tag_count": 3,
+            "has_demo_video": 0,
+        }
+
+    def test_analysis_works_without_gemini_and_returns_local_review(self):
+        features = self.local_features()
+        with patch.dict(os.environ, {}, clear=True), patch(
+            "app.extract_github", return_value=features
+        ), patch("app.get_suggestions") as gemini:
+            response = self.client.post(
+                "/api/analyze",
+                json={"url": "https://github.com/example/project"},
+            )
+
+        payload = response.get_json()
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(np.isfinite(payload["rating"]))
+        self.assertGreaterEqual(payload["rating"], 0)
+        self.assertLessEqual(payload["rating"], 100)
+        self.assertEqual(payload["review_mode"], "local_ml")
+        self.assertEqual(payload["gemini_status"], "not_configured")
+        self.assertTrue(payload["explanation"]["strengths"])
+        self.assertTrue(payload["explanation"]["weaknesses"])
+        self.assertEqual(len(payload["explanation"]["improvements"]), 5)
+        gemini.assert_not_called()
+
+    def test_gemini_narrative_failure_keeps_local_rating_and_review(self):
+        features = self.local_features()
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), patch(
+            "app.extract_github", return_value=features
+        ), patch("app.get_suggestions", side_effect=RuntimeError("offline")):
+            response = self.client.post(
+                "/api/analyze",
+                json={"url": "https://github.com/example/project"},
+            )
+
+        payload = response.get_json()
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(np.isfinite(payload["rating"]))
+        self.assertEqual(payload["review_mode"], "local_ml")
+        self.assertEqual(payload["gemini_status"], "failed")
+        self.assertEqual(len(payload["explanation"]["improvements"]), 5)
+
+    def test_explanation_contributions_are_ordered_and_tips_follow_them(self):
+        explanation = explain_project(self.local_features())
+        positive = [
+            item["contribution"]
+            for item in explanation["top_positive_features"]
+        ]
+        negative = [
+            item["contribution"]
+            for item in explanation["top_negative_features"]
+        ]
+
+        self.assertEqual(positive, sorted(positive, reverse=True))
+        self.assertEqual(negative, sorted(negative))
+        self.assertEqual(len(explanation["improvements"]), 5)
+        for tip, contributor in zip(
+            explanation["improvements"],
+            explanation["top_negative_features"],
+        ):
+            self.assertEqual(tip["feature"], contributor["feature"])
+            self.assertEqual(tip["contribution"], contributor["contribution"])
+
+    def test_local_analysis_is_deterministic(self):
+        with patch.dict(os.environ, {}, clear=True), patch(
+            "app.extract_github", return_value=self.local_features()
+        ):
+            first = self.client.post(
+                "/api/analyze",
+                json={"url": "https://github.com/example/project"},
+            ).get_json()
+            second = self.client.post(
+                "/api/analyze",
+                json={"url": "https://github.com/example/project"},
+            ).get_json()
+
+        self.assertEqual(first, second)
 
     def test_github_analysis_returns_score_and_metrics(self):
         features = {
@@ -344,7 +507,7 @@ class HackScopeWebTests(unittest.TestCase):
 
         with patch("app.score_project", return_value=0.61), patch(
             "app.get_challenge_fit", return_value=(90, "Strong challenge alignment.")
-        ) as get_fit:
+        ) as get_fit, patch("app.get_suggestions", return_value="Narrative"):
             response = self.client.post(
                 "/api/analyze",
                 data={
@@ -421,11 +584,13 @@ class HackScopeWebTests(unittest.TestCase):
             "tag_count": 2,
             "has_demo_video": 0,
         }
-        with patch("app.extract_github", return_value=features), patch(
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}), patch(
+            "app.extract_github", return_value=features
+        ), patch(
             "app.score_project", return_value=0.5
         ), patch(
             "app.get_challenge_fit", return_value=(80, "It addresses the stated need.")
-        ) as get_fit:
+        ) as get_fit, patch("app.get_suggestions", return_value="Narrative") as get_review:
             response = self.client.post(
                 "/api/analyze",
                 json={
@@ -440,17 +605,22 @@ class HackScopeWebTests(unittest.TestCase):
         self.assertAlmostEqual(payload["score"], 0.59)
         self.assertEqual(payload["base_score"], 0.5)
         self.assertEqual(payload["challenge_fit_score"], 80)
+        self.assertEqual(payload["score_mode"], "challenge_fit")
         self.assertEqual(payload["problem_statement"], "Improve accessible transit.")
         get_fit.assert_called_once_with(
             "Improve accessible transit.",
             features["text"],
             api_key="personal-key",
         )
+        get_review.assert_called_once()
 
-    def test_challenge_scoring_requires_a_gemini_key(self):
-        with patch.dict("os.environ", {"GEMINI_API_KEY": ""}), patch(
-            "app.extract_github"
-        ) as extract_github:
+    def test_challenge_scoring_without_key_falls_back_to_local_model(self):
+        features = self.local_features()
+        with patch.dict(os.environ, {}, clear=True), patch(
+            "app.extract_github", return_value=features
+        ), patch("app.score_project", return_value=0.4) as score, patch(
+            "app.get_challenge_fit"
+        ) as get_fit:
             response = self.client.post(
                 "/api/analyze",
                 json={
@@ -459,8 +629,11 @@ class HackScopeWebTests(unittest.TestCase):
                 },
             )
 
-        self.assertEqual(response.status_code, 503)
-        extract_github.assert_not_called()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["score_mode"], "baseline")
+        self.assertEqual(response.get_json()["gemini_status"], "not_configured")
+        score.assert_called_once_with(features)
+        get_fit.assert_not_called()
 
     def test_rubric_analysis_returns_weighted_score_and_evidence(self):
         features = {
@@ -480,7 +653,7 @@ class HackScopeWebTests(unittest.TestCase):
             "app.extract_event_context", return_value="Build Fest event details"
         ) as extract_event, patch(
             "app.get_rubric_assessment", return_value=(87.5, criteria)
-        ) as assess:
+        ) as assess, patch("app.get_suggestions", return_value="Narrative"):
             response = self.client.post(
                 "/api/analyze",
                 json={
@@ -506,10 +679,13 @@ class HackScopeWebTests(unittest.TestCase):
             api_key="personal-key",
         )
 
-    def test_rubric_assessment_requires_a_gemini_key(self):
-        with patch.dict("os.environ", {"GEMINI_API_KEY": ""}), patch(
-            "app.extract_github"
-        ) as extract_github:
+    def test_rubric_assessment_without_key_falls_back_to_local_model(self):
+        features = self.local_features()
+        with patch.dict(os.environ, {}, clear=True), patch(
+            "app.extract_github", return_value=features
+        ), patch("app.score_project", return_value=0.4) as score, patch(
+            "app.get_rubric_assessment"
+        ) as assess:
             response = self.client.post(
                 "/api/analyze",
                 json={
@@ -518,14 +694,27 @@ class HackScopeWebTests(unittest.TestCase):
                 },
             )
 
-        self.assertEqual(response.status_code, 503)
-        extract_github.assert_not_called()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["score_mode"], "baseline")
+        self.assertEqual(response.get_json()["gemini_status"], "not_configured")
+        score.assert_called_once_with(features)
+        assess.assert_not_called()
 
     def test_health_reports_gemini_review_availability(self):
         with patch.dict("os.environ", {"GEMINI_API_KEY": "test-key"}):
             response = self.client.get("/api/health")
 
         self.assertTrue(response.get_json()["suggestions_available"])
+        self.assertTrue(response.get_json()["model_loaded"])
+
+    def test_health_reports_offline_model_when_gemini_is_not_configured(self):
+        with patch.dict(os.environ, {}, clear=True):
+            response = self.client.get("/api/health")
+
+        payload = response.get_json()
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(payload["suggestions_available"])
+        self.assertTrue(payload["model_loaded"])
 
     def test_suggestions_accept_personal_api_key(self):
         with patch.dict("os.environ", {"GEMINI_API_KEY": ""}), patch(

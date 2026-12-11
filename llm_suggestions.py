@@ -31,6 +31,8 @@ def get_suggestions(
     rough_score: float,
     api_key: str | None = None,
     problem_statement: str = "",
+    explanation: dict | None = None,
+    rating: float | None = None,
 ) -> str:
     client = _client(api_key)
     challenge_context = (
@@ -38,14 +40,21 @@ def get_suggestions(
         if problem_statement.strip()
         else ""
     )
+    evidence = json.dumps(explanation or {}, ensure_ascii=False)[:8000]
     prompt = (
-        "This project received a rough hackathon win score of "
-        f"{rough_score:.4f}. The score is not a calibrated probability.\n\n"
+        "The local HackScope rating is "
+        f"{rating if rating is not None else round(rough_score * 100, 1):.1f} "
+        "out of 100. This is an uncalibrated relative model signal.\n\n"
         f"{challenge_context}"
+        "LOCAL MODEL EVIDENCE (strengths, weaknesses, and feature contributions):\n"
+        f"{evidence}\n\n"
         "PROJECT DESCRIPTION AND TEXT:\n"
         f"{project_text[:12000]}\n\n"
-        "Identify the project's main weaknesses. Then give exactly five concrete "
-        "improvements, ordered from highest to lowest priority."
+        "Write a concise narrative critique grounded in the local model evidence "
+        "and project text. Do not invent features or contradict the evidence. "
+        "The local strengths, weaknesses, and five ranked improvements are "
+        "already provided separately; enrich them with context rather than "
+        "replacing or re-ranking them."
     )
 
     response = client.models.generate_content(

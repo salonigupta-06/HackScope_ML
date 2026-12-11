@@ -3,1257 +3,1957 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <title>HackScope | Project signal</title>
+  <meta name="color-scheme" content="dark">
+  <title>HackScope | Project rating</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wdth,wght@75..100,400..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      color-scheme: light;
-      --ink: #172a27;
-      --muted: #435a55;
-      --canvas: #e8f1ec;
-      --surface: #e8f1ec;
-      --field: rgba(255, 255, 255, 0.76);
-      --line: rgba(31, 66, 57, 0.18);
-      --accent: #0d6258;
-      --accent-strong: #084d45;
-      --accent-soft: rgba(13, 98, 88, 0.13);
-      --warm: #a64e32;
-      --glass-fill: rgba(255, 255, 255, 0.22);
-      --glass-border: rgba(255, 255, 255, 0.78);
-      --glass-shadow: 0 18px 46px rgba(26, 54, 46, 0.13);
-      --glass-button-fill: rgba(13, 98, 88, 0.13);
-      --glass-button-text: #084d45;
-      --neo-light: rgba(255, 255, 255, 0.94);
-      --neo-dark: rgba(57, 82, 73, 0.22);
-      --neo-raised: 8px 8px 18px var(--neo-dark), -8px -8px 18px var(--neo-light);
-      --neo-inset: inset 5px 5px 12px var(--neo-dark), inset -5px -5px 12px var(--neo-light);
-      --focus: #a64e32;
-      --error: #8d3026;
-      --success: #17684d;
-      --page-glow-a: rgba(79, 156, 129, 0.22);
-      --page-glow-b: rgba(198, 111, 76, 0.16);
-      --page-glow-c: rgba(91, 123, 194, 0.13);
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        color-scheme: dark;
-        --ink: #edf6f1;
-        --muted: #c1d1cb;
-        --canvas: #111d1d;
-        --surface: #1a2a29;
-        --field: rgba(10, 25, 24, 0.62);
-        --line: rgba(228, 246, 238, 0.18);
-        --accent: #a9e3cf;
-        --accent-strong: #c6f3e3;
-        --accent-soft: rgba(169, 227, 207, 0.14);
-        --warm: #f0a384;
-        --glass-fill: rgba(228, 246, 239, 0.17);
-        --glass-border: rgba(233, 255, 245, 0.26);
-        --glass-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
-        --glass-button-fill: rgba(169, 227, 207, 0.17);
-        --glass-button-text: #edf6f1;
-        --neo-light: rgba(255, 255, 255, 0.09);
-        --neo-dark: rgba(0, 0, 0, 0.48);
-        --focus: #ffc19f;
-        --error: #ffb3a8;
-        --success: #a7e6bf;
-        --page-glow-a: rgba(37, 112, 93, 0.35);
-        --page-glow-b: rgba(159, 83, 54, 0.22);
-        --page-glow-c: rgba(69, 92, 161, 0.21);
-      }
+      color-scheme: dark;
+      --page: #0A0F1A;
+      --surface: #111827;
+      --raised: #1B2436;
+      --primary-text: #E6ECF5;
+      --secondary-text: #8B97AB;
+      --accent: #7CF2C8;
+      --accent-tint: rgb(124 242 200 / 12%);
+      --warm-signal: #FF9A62;
+      --focus-ring: #7CF2C8;
+      --paper: var(--page);
+      --ink: var(--primary-text);
+      --graphite: var(--secondary-text);
+      --signal: var(--warm-signal);
+      --rule: #2B3547;
+      --ui-font: "Bricolage Grotesque", "Segoe UI", sans-serif;
+      --mono-font: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+      --review-font: var(--mono-font);
+      --text-12: 12px;
+      --text-13: 14px;
+      --text-15: 16px;
+      --text-17: 20px;
+      --text-22: 28px;
+      --text-32: 40px;
+      --text-48: 56px;
     }
 
     * { box-sizing: border-box; }
 
-    html { min-width: 320px; scroll-behavior: smooth; }
+    html { min-width: 320px; background: var(--paper); }
 
     body {
+      min-width: 320px;
       min-height: 100vh;
       margin: 0;
+      background: var(--paper);
       color: var(--ink);
-      background:
-        radial-gradient(ellipse at 8% 0%, var(--page-glow-a), transparent 31rem),
-        radial-gradient(ellipse at 92% 10%, var(--page-glow-b), transparent 30rem),
-        radial-gradient(ellipse at 78% 82%, var(--page-glow-c), transparent 34rem),
-        linear-gradient(135deg, #eaf2ed 0%, #e8edf5 56%, #f3e9e3 100%);
-      background-color: var(--canvas);
-      font-family: "Aptos", "Candara", "Segoe UI", sans-serif;
-      line-height: 1.55;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      body {
-        background:
-          radial-gradient(ellipse at 8% 0%, var(--page-glow-a), transparent 31rem),
-          radial-gradient(ellipse at 92% 10%, var(--page-glow-b), transparent 30rem),
-          radial-gradient(ellipse at 78% 82%, var(--page-glow-c), transparent 34rem),
-          linear-gradient(135deg, #101c1b 0%, #172221 56%, #241d1c 100%);
-        background-color: var(--canvas);
-      }
+      font: 400 var(--text-15)/1.55 var(--ui-font);
     }
 
     button, input, textarea { font: inherit; }
     button { color: inherit; }
     [hidden] { display: none !important; }
 
-    button:focus-visible, input:focus-visible, textarea:focus-visible, [role="tab"]:focus-visible {
-      outline: 3px solid var(--focus);
+    :focus-visible {
+      outline: 3px solid var(--focus-ring);
       outline-offset: 3px;
     }
 
     .page-shell {
-      width: min(940px, calc(100% - 36px));
+      width: min(1440px, calc(100% - 48px));
       margin: 0 auto;
-      padding: 22px 0 28px;
+      padding: 22px 0 34px;
     }
 
-    .topbar {
+    .site-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 18px;
-      min-height: 76px;
-      padding: 13px 18px;
-      border: 1px solid var(--glass-border);
-      border-radius: 8px;
-      background: var(--glass-fill);
-      box-shadow: var(--glass-shadow);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      gap: 20px;
+      min-height: 52px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid var(--rule);
     }
-
-    .topbar-actions { display: flex; align-items: center; gap: 12px; }
-
-    .settings-button {
-      display: grid;
-      flex: 0 0 42px;
-      width: 42px;
-      height: 42px;
-      place-items: center;
-      padding: 0;
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      color: var(--accent-strong);
-      background: var(--accent-soft);
-      cursor: pointer;
-    }
-
-    .settings-button svg { width: 19px; height: 19px; fill: currentColor; }
-
-    .settings-dialog {
-      width: min(460px, calc(100% - 32px));
-      max-width: none;
-      padding: 22px;
-      border: 1px solid var(--glass-border);
-      border-radius: 9px;
-      color: var(--ink);
-      background: var(--surface);
-      box-shadow: var(--glass-shadow);
-    }
-
-    .settings-dialog::backdrop { background: rgba(8, 24, 21, 0.48); }
-    .settings-dialog-heading {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-    .settings-dialog-heading h2 {
-      margin: 0;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 23px;
-      font-weight: 600;
-    }
-    .settings-dialog-heading .section-kicker { margin-bottom: 4px; }
-    .settings-close { min-height: 36px; padding: 6px 11px; }
 
     .brand {
+      margin: 0;
+      font-size: var(--text-22);
+      font-weight: 750;
+      letter-spacing: -0.04em;
+      font-variation-settings: "wdth" 92;
+    }
+
+    .header-actions {
       display: flex;
       align-items: center;
-      gap: 12px;
-      min-width: 0;
+      gap: 16px;
     }
 
-    .brand-mark {
-      display: grid;
-      flex: 0 0 42px;
-      width: 42px;
-      height: 42px;
-      place-items: center;
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      color: var(--accent-strong);
-      background: var(--accent-soft);
-      font-family: Georgia, serif;
-      font-size: 19px;
-      font-weight: 700;
-    }
-
-    .brand h1 {
+    #service-status {
+      max-width: 34ch;
       margin: 0;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 25px;
-      font-weight: 600;
-      line-height: 1.15;
-    }
-
-    .brand p, .service-status {
-      margin: 3px 0 0;
-      color: var(--muted);
-      font-size: 13px;
-    }
-
-    .service-status {
-      margin: 0;
+      color: var(--graphite);
+      font-size: var(--text-13);
       text-align: right;
     }
 
-    .service-status::before {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      margin: 0 8px 1px 0;
-      border-radius: 50%;
-      background: var(--success);
-      content: "";
-    }
-
-    main { padding-top: 30px; }
-
-    .intro-section { margin: 0 0 28px; }
-
-    .section-kicker {
-      margin: 0 0 4px;
-      color: var(--warm);
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .intro-section h2, .workspace-heading h2, .results-heading h2 {
-      margin: 0;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 26px;
-      font-weight: 600;
-      line-height: 1.2;
-    }
-
-    .intro-section > p:last-of-type {
-      max-width: 680px;
-      margin: 8px 0 17px;
-      color: var(--muted);
-    }
-
-    .step-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    .step {
-      min-height: 112px;
-      padding: 15px 16px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--surface);
-      box-shadow: var(--neo-raised);
-    }
-
-    .step-number {
-      display: block;
-      margin-bottom: 5px;
-      color: var(--accent-strong);
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 18px;
-      font-weight: 700;
-    }
-
-    .step p { margin: 0; color: var(--ink); font-size: 14px; }
-
-    .score-note {
-      margin: 14px 0 0;
-      padding: 12px 15px;
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      color: var(--muted);
-      background: var(--surface);
-      box-shadow: var(--neo-inset);
-      font-size: 13px;
-    }
-
-    .intro-dismiss-row { display: flex; justify-content: flex-end; margin-top: 12px; }
-
-    .glass-button {
-      min-height: 42px;
-      padding: 9px 16px;
-      border: 1px solid var(--glass-border);
-      border-radius: 7px;
-      color: var(--glass-button-text);
-      background: var(--glass-button-fill);
-      box-shadow: 0 6px 16px rgba(21, 46, 41, 0.09);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+    .text-button, .link-button {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font-weight: 650;
+      text-decoration: underline;
+      text-underline-offset: 3px;
       cursor: pointer;
-      font-weight: 750;
-      transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
     }
 
-    .glass-button:hover:not(:disabled) {
-      background-color: color-mix(in srgb, var(--glass-button-fill), white 24%);
-      box-shadow: 0 8px 20px rgba(21, 46, 41, 0.14);
-      transform: translateY(-1px);
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+      gap: clamp(32px, 6vw, 88px);
+      padding-top: 30px;
     }
 
-    .glass-button:disabled { cursor: not-allowed; opacity: 0.62; }
-
-    .workspace { padding: 22px 0 26px; border-top: 1px solid var(--line); }
-
-    .workspace-heading, .results-heading {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 18px;
+    .submission {
+      position: sticky;
+      top: 24px;
+      min-width: 0;
     }
 
-    .workspace-heading p, .results-heading p {
-      margin: 5px 0 0;
-      color: var(--muted);
+    .panel-title {
+      margin: 0 0 5px;
+      font-size: var(--text-32);
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      line-height: 1.12;
+      font-variation-settings: "wdth" 88;
+    }
+
+    .panel-description {
+      max-width: 52ch;
+      margin: 0 0 22px;
+      color: var(--graphite);
+      line-height: 1.55;
     }
 
     .mode-tabs {
-      display: inline-flex;
-      gap: 5px;
-      margin: 20px 0 17px;
-      padding: 4px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--surface);
-      box-shadow: var(--neo-inset);
+      display: flex;
+      gap: 18px;
+      margin: 0 0 18px;
+      border-bottom: 1px solid var(--rule);
     }
 
-    .mode-tabs button {
-      min-height: 38px;
-      padding: 7px 13px;
-      border: 1px solid transparent;
-      border-radius: 5px;
-      color: var(--muted);
+    .mode-tab {
+      min-height: 40px;
+      padding: 7px 0 9px;
+      border: 0;
+      border-bottom: 2px solid transparent;
       background: transparent;
+      color: var(--graphite);
+      font-weight: 650;
       cursor: pointer;
-      font-weight: 700;
     }
 
-    .mode-tabs button[aria-selected="true"] {
-      border-color: var(--glass-border);
-      color: var(--glass-button-text);
-      background: var(--glass-button-fill);
-      box-shadow: 0 3px 10px rgba(21, 46, 41, 0.1);
+    .mode-tab[aria-selected="true"] {
+      border-bottom-color: var(--accent);
+      color: var(--ink);
     }
+
+    .field { margin: 0 0 16px; }
 
     .field-label {
       display: block;
-      margin-bottom: 7px;
-      color: var(--ink);
-      font-size: 14px;
-      font-weight: 750;
+      margin: 0 0 6px;
+      font-size: var(--text-15);
+      font-weight: 650;
     }
 
-    .text-input, .file-input, .text-area {
-      display: block;
+    .field-control {
       width: 100%;
-      min-height: 48px;
-      padding: 11px 13px;
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      color: var(--ink);
-      background: var(--field);
-    }
-
-    .text-area { min-height: 108px; resize: vertical; }
-
-    .text-input::placeholder { color: var(--muted); opacity: 0.9; }
-    .file-input { padding: 8px; }
-    .file-input::file-selector-button {
-      min-height: 30px;
-      margin-right: 10px;
-      padding: 4px 10px;
-      border: 1px solid var(--line);
-      border-radius: 5px;
-      color: var(--ink);
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--graphite);
+      border-radius: 3px;
       background: var(--surface);
-      cursor: pointer;
+      color: var(--ink);
     }
 
-    .field-help { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+    textarea.field-control {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .field-help {
+      margin: 5px 0 0;
+      color: var(--graphite);
+      font-size: var(--text-13);
+      line-height: 1.45;
+    }
 
     .form-actions {
       display: flex;
-      align-items: center;
+      flex-wrap: wrap;
       gap: 10px;
-      margin-top: 18px;
+      margin-top: 20px;
     }
 
-    .analyze-button { min-width: 146px; }
-
-    .loading-label { display: inline-flex; align-items: center; gap: 9px; }
-    .spinner {
-      display: inline-block;
-      width: 15px;
-      height: 15px;
-      border: 2px solid currentColor;
-      border-right-color: transparent;
-      border-radius: 50%;
-      animation: spin 700ms linear infinite;
+    .action-button {
+      min-height: 44px;
+      padding: 9px 16px;
+      border: 1px solid var(--accent);
+      border-radius: 3px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-weight: 700;
+      cursor: pointer;
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
 
-    .error-message {
+    @media (prefers-color-scheme: dark) {
+      .action-button { color: #0C1424; }
+    }
+
+    .action-button.secondary {
+      background: transparent;
+      color: var(--accent);
+    }
+
+    .action-button:disabled { cursor: not-allowed; opacity: 0.6; }
+
+    .inline-error {
       margin: 14px 0 0;
-      color: var(--error);
+      color: var(--signal);
+      font-weight: 600;
+    }
+
+    .readout {
+      min-width: 0;
+      padding-left: clamp(24px, 4vw, 56px);
+      border-left: 1px solid var(--rule);
+    }
+
+    .readout-title {
+      margin: 0;
+      font-size: var(--text-22);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      font-variation-settings: "wdth" 90;
+    }
+
+    .idle-copy {
+      max-width: 52ch;
+      margin: 10px 0 0;
+      color: var(--graphite);
+    }
+
+    .loading-state { padding-top: 18px; }
+
+    .loading-title {
+      margin: 0 0 10px;
+      font-size: var(--text-17);
+      font-weight: 650;
+    }
+
+    .progress-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .progress-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      color: var(--graphite);
+    }
+
+    .progress-list li::before {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 8px;
+      border: 1px solid var(--graphite);
+      border-radius: 50%;
+      content: "";
+    }
+
+    .progress-list li[data-state="active"] { color: var(--ink); font-weight: 650; }
+    .progress-list li[data-state="active"]::before { background: var(--accent); border-color: var(--accent); }
+    .progress-list li[data-state="complete"]::before { background: var(--ink); border-color: var(--ink); }
+
+    .rating-section {
+      padding: 18px 0 22px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .rating-topline {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #score-label {
+      margin: 0;
+      font-size: var(--text-17);
       font-weight: 700;
     }
 
-    .results {
-      margin-top: 24px;
-      padding: 22px;
-      border: 1px solid var(--glass-border);
-      border-radius: 8px;
-      background: var(--glass-fill);
-      box-shadow: var(--glass-shadow);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+    #score-value {
+      display: inline-block;
+      margin: 7px 0 0;
+      font-size: var(--text-48);
+      font-weight: 750;
+      letter-spacing: -0.06em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      font-variation-settings: "wdth" 82;
     }
 
-    .results-heading h2 { font-size: 23px; }
-    .results-heading .glass-button { flex: 0 0 auto; }
-
-    .results-grid {
-      display: grid;
-      grid-template-columns: minmax(190px, 0.78fr) minmax(0, 1.5fr);
-      gap: 22px;
-      margin-top: 20px;
-      padding-top: 20px;
-      border-top: 1px solid var(--line);
+    .rating-denominator {
+      margin-left: 7px;
+      color: var(--graphite);
+      font-size: var(--text-17);
     }
 
-    .score-block { padding-right: 20px; border-right: 1px solid var(--line); }
-    .score-label { margin: 0; color: var(--muted); font-size: 13px; font-weight: 750; }
-    .score-value {
-      display: block;
-      margin: 4px 0 10px;
-      color: var(--accent-strong);
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 48px;
-      font-weight: 600;
-      line-height: 1.08;
-    }
+    .rating-scale-wrap { margin-top: 24px; }
 
-    .meter-track {
-      width: 100%;
-      height: 9px;
-      overflow: hidden;
-      border: 1px solid var(--line);
+    #score-meter {
+      position: relative;
+      height: 12px;
+      margin: 0 8px;
+      border: 1px solid var(--graphite);
       border-radius: 99px;
-      background: var(--field);
+      background: var(--surface);
     }
 
-    .meter-fill {
+    #score-fill {
       width: 0;
       height: 100%;
       border-radius: inherit;
-      background: linear-gradient(90deg, var(--accent), var(--warm));
-      transition: width 300ms ease;
+      background: var(--accent);
     }
 
-    .score-caveat { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
-    .challenge-summary {
-      margin-top: 15px;
+    .rating-marker {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 22px;
+      height: 22px;
+      border: 3px solid var(--paper);
+      border-radius: 50%;
+      background: var(--accent);
+      transform: translate(-50%, -50%);
+      transition: left 600ms cubic-bezier(0.2, 0.75, 0.25, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+    }
+
+    .scale-labels {
+      display: flex;
+      justify-content: space-between;
+      margin: 7px 5px 0;
+      color: var(--graphite);
+      font-size: var(--text-13);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #score-caveat {
+      margin: 13px 0 0;
+      color: var(--graphite);
+      font-size: var(--text-13);
+    }
+
+    .rating-note {
+      max-width: 64ch;
+      margin: 13px 0 0;
+      color: var(--graphite);
+      font-size: var(--text-13);
+    }
+
+    .rating-note button {
+      margin-left: 6px;
+      font-size: var(--text-13);
+    }
+
+    .mode-breakdown {
+      margin: 14px 0 0;
+      padding: 12px 0 0;
+      border-top: 1px solid var(--rule);
+    }
+
+    .mode-breakdown p {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 4px 0;
+    }
+
+    .mode-breakdown dt { color: var(--graphite); }
+    .mode-breakdown dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+    .readout-section {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .readout-section h3 {
+      margin: 0 0 10px;
+      font-size: var(--text-17);
+      font-weight: 700;
+      font-variation-settings: "wdth" 90;
+    }
+
+    .review-mode-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 11px;
+    }
+
+    .review-mode-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border: 1px solid var(--rule);
+      border-radius: 99px;
+      font-size: var(--text-13);
+      font-weight: 650;
+    }
+
+    .offline-note {
+      margin: 0;
+      color: var(--graphite);
+      font-size: var(--text-13);
+    }
+
+    .ai-note {
+      margin: 8px 0 0;
+      color: var(--graphite);
+      font-size: var(--text-13);
+    }
+
+    .explanation-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .explanation-list li { padding-left: 3px; }
+
+    .criteria-list { display: grid; gap: 8px; }
+
+    .criterion-card {
+      padding: 11px 12px;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+    }
+
+    .criterion-heading {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-weight: 650;
+    }
+
+    .criterion-card p { margin: 5px 0 0; color: var(--graphite); font-size: var(--text-13); }
+
+    .review-narrative {
+      max-width: 68ch;
+      color: var(--ink);
+      font: 400 var(--text-17)/1.75 var(--review-font);
+      overflow-wrap: anywhere;
+    }
+
+    .review-narrative p { margin: 0 0 12px; }
+    .review-narrative h4 { margin: 16px 0 6px; font: 650 var(--text-17)/1.35 var(--ui-font); }
+    .review-narrative ul, .review-narrative ol { margin: 0 0 12px; padding-left: 22px; }
+    .review-narrative li { padding-left: 3px; margin-bottom: 5px; }
+    .review-narrative strong { font-weight: 650; }
+
+    .project-details { padding-top: 18px; }
+    .project-details summary { width: fit-content; color: var(--accent); font-weight: 650; cursor: pointer; }
+
+    .project-content {
+      max-height: 360px;
+      margin-top: 12px;
       padding: 12px;
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      background: var(--field);
+      overflow: auto;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+      font-size: var(--text-13);
+      overflow-wrap: anywhere;
     }
-    .challenge-summary p { margin: 0 0 6px; font-size: 13px; }
-    .challenge-summary .score-caveat { margin-bottom: 0; }
 
-    .metric-list {
+    .project-content h1, .project-content h2, .project-content h3 { margin: 12px 0 6px; font-size: var(--text-17); }
+    .project-content p { margin: 0 0 8px; }
+    .project-content ul, .project-content ol { padding-left: 20px; }
+    .project-content a { color: var(--accent); overflow-wrap: anywhere; }
+    .project-content pre { max-width: 100%; padding: 8px; overflow: auto; background: var(--paper); white-space: pre; }
+    .project-content code { overflow-wrap: anywhere; }
+    .project-content table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+    .project-content th, .project-content td { padding: 5px 8px; border: 1px solid var(--rule); text-align: left; }
+
+    .metadata {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 13px 18px;
+      gap: 10px 18px;
       margin: 0;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--rule);
     }
 
-    .metric-list div { min-width: 0; }
-    .metric-list dt { color: var(--muted); font-size: 12px; }
-    .metric-list dd { margin: 2px 0 0; overflow-wrap: anywhere; font-weight: 750; }
+    .metadata div { min-width: 0; }
+    .metadata dt { color: var(--graphite); font-size: var(--text-13); }
+    .metadata dd { margin: 2px 0 0; font-weight: 650; overflow-wrap: anywhere; }
 
-    .review-row {
-      margin-top: 20px;
-      padding-top: 17px;
-      border-top: 1px solid var(--line);
-    }
-
-    .result-section + .result-section { margin-top: 22px; }
-    .result-section h3 { margin: 0 0 8px; font-size: 17px; }
-    .result-section > p { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
-    .review-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-    .review-actions p { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 13px; }
-    .key-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-    .key-entry .text-input { min-width: 0; }
-    .clear-key-button { min-width: 88px; }
-    .project-text-details {
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      background: var(--field);
-    }
-    .project-text-details summary { padding: 10px 12px; cursor: pointer; font-weight: 700; }
-    .project-markdown {
-      max-height: 360px;
-      margin: 0;
-      padding: 12px;
-      overflow: auto;
-      border-top: 1px solid var(--line);
-      font-size: 13px;
-      overflow-wrap: anywhere;
-    }
-    .project-markdown h1,
-    .project-markdown h2,
-    .project-markdown h3,
-    .project-markdown h4,
-    .project-markdown h5,
-    .project-markdown h6,
-    .review-output h1,
-    .review-output h2,
-    .review-output h3,
-    .review-output h4,
-    .review-output h5,
-    .review-output h6 { margin: 14px 0 6px; line-height: 1.3; }
-    .project-markdown h1,
-    .review-output h1 { font-size: 1.4em; }
-    .project-markdown h2,
-    .review-output h2 { font-size: 1.25em; }
-    .project-markdown h3,
-    .review-output h3 { font-size: 1.1em; }
-    .project-markdown p,
-    .review-output p { margin: 0 0 10px; }
-    .project-markdown ul,
-    .project-markdown ol,
-    .review-output ul,
-    .review-output ol { margin: 0 0 12px; padding-left: 24px; }
-    .project-markdown li,
-    .review-output li { margin: 0 0 5px; }
-    .project-markdown blockquote,
-    .review-output blockquote {
-      margin: 0 0 12px;
-      padding-left: 12px;
-      border-left: 3px solid var(--line);
-      color: var(--muted);
-    }
-    .project-markdown pre,
-    .review-output pre {
-      max-width: 100%;
-      margin: 0 0 12px;
-      padding: 10px;
-      overflow: auto;
-      border-radius: 6px;
-      background: var(--field);
-      white-space: pre;
-    }
-    .project-markdown code,
-    .review-output code {
-      padding: 1px 4px;
+    .settings-dialog {
+      width: min(480px, calc(100% - 28px));
+      max-width: none;
+      padding: 22px;
+      border: 1px solid var(--rule);
       border-radius: 4px;
-      background: var(--field);
-      font-family: Consolas, "Courier New", monospace;
-    }
-    .project-markdown pre code,
-    .review-output pre code { padding: 0; background: transparent; }
-    .project-markdown hr,
-    .review-output hr { border: 0; border-top: 1px solid var(--line); }
-    .project-markdown a,
-    .review-output a { color: var(--accent-strong); overflow-wrap: anywhere; }
-    .review-output {
-      flex: 1 1 100%;
-      min-width: 0;
-      max-width: 100%;
-      margin: 4px 0 0;
+      background: var(--paper);
       color: var(--ink);
-      font-size: 14px;
-      overflow-wrap: anywhere;
     }
+
+    .settings-dialog::backdrop { background: rgb(12 20 36 / 70%); }
+    .settings-dialog h2 { margin: 0 0 16px; font-size: var(--text-22); }
+    .key-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .key-entry .field-control { min-width: 0; }
+    .settings-dialog .field-help { margin-top: 10px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
     .page-footer {
       display: flex;
       justify-content: space-between;
-      gap: 14px;
-      margin-top: 24px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 12px;
+      gap: 16px;
+      margin-top: 30px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule);
+      color: var(--graphite);
+      font-size: var(--text-13);
     }
 
-    .text-link {
-      padding: 0;
+    @media (max-width: 1023px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+      .submission { position: static; }
+      .readout { padding-left: 0; border-left: 0; }
+      .readout > .readout-title { padding-top: 22px; border-top: 1px solid var(--rule); }
+    }
+
+    @media (max-width: 560px) {
+      .page-shell { width: calc(100% - 32px); padding-top: 16px; }
+      .site-header { align-items: flex-start; }
+      .header-actions { align-items: flex-end; flex-direction: column-reverse; gap: 6px; }
+      #service-status { max-width: 24ch; font-size: 12px; }
+      .panel-title { font-size: var(--text-32); }
+      .rating-topline { align-items: flex-start; flex-direction: column; gap: 4px; }
+      .key-entry { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    html { background: var(--page); }
+
+    body {
+      background-color: var(--page);
+      background-image: radial-gradient(rgb(139 151 171 / 13%) 0.65px, transparent 0.65px);
+      background-size: 18px 18px;
+      color: var(--primary-text);
+      font-size: var(--text-15);
+    }
+
+    button, input, textarea { color: inherit; }
+    a, .text-button, .link-button, .project-details summary { color: var(--accent); }
+    :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+
+    .page-shell { width: min(1440px, calc(100% - 64px)); padding: 22px 0 34px; }
+    .site-header { min-height: 48px; border-bottom-color: var(--rule); }
+    .brand { color: var(--primary-text); font-size: var(--text-17); letter-spacing: -0.035em; }
+    .header-actions { gap: 18px; }
+    .workspace { grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr); gap: clamp(36px, 6vw, 88px); padding-top: 24px; }
+    .submission { position: static; }
+    .panel-title { font-size: var(--text-32); font-variation-settings: "wdth" 90; }
+    .panel-description { max-width: 43ch; margin-bottom: 20px; color: var(--secondary-text); }
+
+    .icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .icon { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .status-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 54px;
+      margin: 20px 0 22px;
+      padding: 11px 15px;
+      border: 1px solid rgb(124 242 200 / 22%);
+      background: var(--surface);
+      box-shadow: 0 12px 30px rgb(0 0 0 / 18%);
+    }
+    .status-banner[data-state="offline"] { border-color: rgb(255 154 98 / 55%); color: var(--warm-signal); }
+    .status-copy { display: flex; align-items: center; gap: 11px; min-width: 0; margin: 0; }
+    .status-copy .icon { width: 17px; height: 17px; }
+    .status-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-tint); animation: status-pulse 2.2s ease-out infinite; }
+    .status-banner[data-state="offline"] .status-dot { background: var(--warm-signal); box-shadow: 0 0 0 4px rgb(255 154 98 / 12%); animation: none; }
+    #service-status { max-width: none; margin: 0; color: inherit; font-size: var(--text-13); text-align: left; }
+    .status-banner code { color: inherit; font: 500 var(--text-12)/1.4 var(--mono-font); }
+    .retry-button { display: inline-flex; align-items: center; gap: 7px; padding: 5px 8px; border: 1px solid currentColor; background: transparent; color: inherit; font-size: var(--text-13); cursor: pointer; }
+    .retry-button[hidden] { display: none; }
+    @keyframes status-pulse { 50% { box-shadow: 0 0 0 7px rgb(124 242 200 / 0%); } }
+
+    .mode-tabs {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      margin: 0 0 22px;
+      padding: 4px;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+    }
+    .segment-indicator {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      background: var(--raised);
+      transition: transform 220ms ease;
+    }
+    .mode-tab {
+      position: relative;
+      z-index: 1;
+      min-height: 40px;
+      padding: 8px 10px;
       border: 0;
-      color: var(--accent-strong);
       background: transparent;
+      color: var(--secondary-text);
+      font-size: var(--text-13);
+      text-align: center;
+    }
+    .mode-tab[aria-selected="true"] { color: var(--primary-text); }
+    .mode-tab .icon { margin-right: 6px; vertical-align: -3px; }
+
+    .field { margin: 0 0 17px; }
+    .field-label { margin-bottom: 7px; color: var(--primary-text); font-size: var(--text-13); }
+    .required-mark { margin-left: 5px; color: var(--accent); font: 500 var(--text-12)/1 var(--mono-font); }
+    .field-control {
+      min-height: 46px;
+      padding: 10px 12px;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      background: var(--surface);
+      color: var(--primary-text);
+      accent-color: var(--accent);
+    }
+    .field-control::placeholder { color: #78859A; opacity: 1; }
+    .field-control:focus-visible { border-color: var(--accent); }
+    textarea.field-control { min-height: 94px; }
+    .field-help { margin-top: 6px; color: var(--secondary-text); font-size: var(--text-12); }
+    .inline-error { color: var(--warm-signal); font-size: var(--text-13); }
+    #input-error { margin: 8px 0 0; }
+    #repo-url[aria-invalid="true"], #hackathon-url[aria-invalid="true"] { border-color: var(--warm-signal); }
+    .repository-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .repository-label-row .field-label { margin-bottom: 7px; }
+    .optional-field { margin: 10px 0 0; border-top: 1px solid var(--rule); }
+    .optional-toggle {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 44px;
+      padding: 9px 0;
+      border: 0;
+      background: transparent;
+      color: var(--secondary-text);
+      text-align: left;
       cursor: pointer;
-      font: inherit;
-      font-weight: 750;
-      text-decoration: underline;
-      text-underline-offset: 3px;
     }
-
-    @media (max-width: 680px) {
-      .page-shell { width: min(100% - 28px, 520px); padding-top: 14px; }
-      main { padding-top: 24px; }
-      .step-grid { grid-template-columns: 1fr; gap: 11px; }
-      .step { min-height: 0; }
-      .results-grid { grid-template-columns: 1fr; gap: 18px; }
-      .score-block { padding: 0 0 17px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .optional-toggle:hover, .optional-field[data-open="true"] .optional-toggle { color: var(--primary-text); }
+    .optional-toggle .icon { transition: transform 200ms ease; }
+    .optional-field[data-open="true"] .optional-toggle .icon { transform: rotate(180deg); }
+    .optional-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 240ms ease; }
+    .optional-field[data-open="true"] .optional-panel { grid-template-rows: 1fr; }
+    .optional-panel-inner { min-height: 0; overflow: hidden; }
+    .optional-panel .field { padding: 0 0 12px; margin: 0; }
+    .optional-panel .field-label { font-size: var(--text-12); }
+    .file-drop-zone {
+      display: grid;
+      min-height: 122px;
+      place-content: center;
+      justify-items: center;
+      gap: 7px;
+      padding: 16px;
+      border: 1px dashed #59667A;
+      background: rgb(17 24 39 / 65%);
+      color: var(--secondary-text);
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 180ms ease, background-color 180ms ease;
     }
+    .file-drop-zone .icon { width: 22px; height: 22px; color: var(--accent); }
+    .file-drop-zone strong { color: var(--primary-text); font-weight: 600; }
+    .file-drop-zone.drag-over { border-style: solid; border-color: var(--accent); background: var(--accent-tint); }
+    #pptx-file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    #pptx-file:focus-visible + .file-drop-zone { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 
-    @media (max-width: 460px) {
-      .topbar { align-items: flex-start; padding: 12px; }
-      .service-status { max-width: 118px; font-size: 11px; }
-      .topbar-actions { align-items: flex-start; gap: 8px; }
-      .brand h1 { font-size: 22px; }
-      .workspace-heading, .results-heading { align-items: flex-start; }
-      .workspace-heading h2, .intro-section h2 { font-size: 23px; }
-      .results { padding: 16px; }
-      .results-heading { flex-direction: column; }
-      .form-actions { align-items: stretch; }
-      .form-actions .glass-button { flex: 1; }
-      .key-entry { grid-template-columns: 1fr; }
-      .metric-list { gap: 12px; }
-      .page-footer { flex-direction: column; }
+    .form-actions { gap: 9px; margin-top: 22px; }
+    .action-button {
+      display: inline-flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 10px 17px;
+      border: 1px solid var(--accent);
+      border-radius: 2px;
+      background: var(--accent);
+      color: var(--page);
+      font-size: var(--text-13);
+      font-weight: 700;
+      transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease;
     }
+    .action-button:hover:not(:disabled) { background: #A0F8DB; }
+    .action-button.secondary { border-color: var(--rule); background: transparent; color: var(--primary-text); }
+    .action-button.secondary:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-tint); }
+    .action-button:disabled { border-color: #3B4658; background: #293345; color: #8B97AB; cursor: not-allowed; opacity: 1; }
+    .button-spinner { width: 14px; height: 14px; border: 2px solid rgb(10 15 26 / 35%); border-top-color: var(--page); border-radius: 50%; animation: spin 750ms linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #offline-submit-help { margin: 8px 0 0; color: var(--warm-signal); font-size: var(--text-12); }
+    .loading-state { padding: 12px 0 0; }
+    .loading-title { margin: 0 0 5px; color: var(--secondary-text); font-size: var(--text-12); }
+    .progress-list { display: flex; flex-wrap: wrap; gap: 7px 16px; }
+    .progress-list li { align-items: center; gap: 7px; font-size: var(--text-12); }
+    .progress-list li::before { width: 7px; height: 7px; flex-basis: 7px; border-color: #546176; }
+    .progress-list li[data-state="active"] { color: var(--accent); }
+    .progress-list li[data-state="active"]::before { background: var(--accent); border-color: var(--accent); }
+    .progress-list li[data-state="complete"]::before { background: var(--accent); border-color: var(--accent); }
 
+    .readout { min-width: 0; padding: 0; border: 0; }
+    .readout-title { margin: 0 0 12px; color: var(--secondary-text); font-size: var(--text-12); font-weight: 600; }
+    .idle-copy { display: none; }
+    .rating-stage { position: relative; }
+    .rating-placeholder, .rating-panel {
+      position: relative;
+      min-height: 342px;
+      overflow: hidden;
+      border: 1px solid rgb(124 242 200 / 27%);
+      background: var(--raised);
+      box-shadow: 0 18px 38px rgb(0 0 0 / 26%), inset 0 1px 0 rgb(230 236 245 / 8%);
+    }
+    .rating-panel { padding: clamp(22px, 3vw, 36px); isolation: isolate; }
+    .rating-panel::before {
+      position: absolute;
+      z-index: -1;
+      top: -128px;
+      left: -88px;
+      width: 420px;
+      height: 340px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgb(124 242 200 / 24%), transparent 68%);
+      content: "";
+      opacity: var(--glow-strength, .08);
+      pointer-events: none;
+      transition: opacity 450ms ease;
+    }
+    .rating-panel::after {
+      position: absolute;
+      z-index: -1;
+      inset: -40% auto -40% -50%;
+      width: 34%;
+      background: linear-gradient(90deg, transparent, rgb(230 236 245 / 5%), transparent);
+      content: "";
+      opacity: 0;
+      pointer-events: none;
+      transform: skewX(-22deg);
+    }
+    .rating-panel:hover::after { animation: rating-sheen 900ms ease-out forwards; }
+    @keyframes rating-sheen { to { left: 130%; opacity: 1; } }
+    .rating-placeholder { display: grid; min-height: 342px; place-content: center; justify-items: center; gap: 15px; padding: 24px; color: var(--secondary-text); text-align: center; }
+    .rating-placeholder { box-shadow: none; }
+    .rating-placeholder p { max-width: 34ch; margin: 0; font-size: var(--text-13); }
+    .placeholder-outline { width: min(190px, 52vw); height: 108px; color: rgb(124 242 200 / 55%); }
+    .placeholder-outline path { fill: none; stroke: currentColor; stroke-width: 1; stroke-dasharray: 4 7; animation: outline-drift 9s linear infinite; }
+    @keyframes outline-drift { to { stroke-dashoffset: -44; } }
+    .rating-topline { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+    #score-label { margin: 0 0 4px; color: var(--secondary-text); font-size: var(--text-13); font-weight: 600; }
+    #score-value { display: inline-block; margin: 0; color: var(--primary-text); font: 500 var(--text-48)/1.05 var(--mono-font); letter-spacing: -.08em; font-variant-numeric: tabular-nums; }
+    .rating-denominator { margin-left: 9px; color: var(--secondary-text); font: 400 var(--text-13)/1 var(--mono-font); }
+    #result-source { max-width: 32ch; margin: 4px 0 0; color: var(--secondary-text); font: 400 var(--text-12)/1.5 var(--mono-font); text-align: right; overflow-wrap: anywhere; }
+    .rating-scale-wrap { margin-top: 29px; }
+    #score-meter { position: relative; height: 8px; margin: 0 11px; border: 1px solid #536176; border-radius: 0; background: rgb(124 242 200 / 5%); }
+    #score-fill { width: 0; height: 100%; border-radius: 0; background: var(--accent-tint); transition: width 600ms cubic-bezier(.16, 1, .3, 1); }
+    .rating-marker { position: absolute; top: 50%; left: 0; width: 18px; height: 18px; border: 4px solid var(--raised); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgb(124 242 200 / 42%); transform: translate(-50%, -50%); transition: left 600ms cubic-bezier(.16, 1, .3, 1); }
+    .scale-labels { margin: 9px 2px 0; color: var(--secondary-text); font: 400 var(--text-12)/1.4 var(--mono-font); }
+    #score-caveat { max-width: 54ch; margin: 21px 0 0; color: var(--secondary-text); font-size: var(--text-13); }
+    #score-change { display: inline-flex; align-items: center; gap: 5px; margin: 10px 0 0; color: var(--accent); font-size: var(--text-12); }
+    #score-change[data-direction="down"] { color: var(--secondary-text); }
+    #score-change .icon { width: 13px; height: 13px; }
+    .score-flash { animation: score-flash 600ms ease-out; }
+    @keyframes score-flash { 35% { text-shadow: 0 0 18px rgb(124 242 200 / 65%); } }
+    .mode-breakdown { margin: 18px 0 0; padding: 13px 0 0; border-top: 1px solid rgb(139 151 171 / 24%); }
+    .mode-breakdown p { font-size: var(--text-12); }
+    .mode-breakdown dt { color: var(--secondary-text); }
+    .mode-breakdown dd { color: var(--primary-text); font: 500 var(--text-12)/1.5 var(--mono-font); }
+    .rating-note { max-width: 60ch; margin: 17px 0 0; color: var(--secondary-text); font-size: var(--text-12); }
+    .rating-note button { margin-left: 4px; font-size: inherit; }
+
+    .readout-section { padding: 25px 0; border-bottom-color: var(--rule); }
+    .readout-section h3 { margin: 0 0 14px; font-size: var(--text-17); letter-spacing: -.02em; }
+    .review-mode-row { margin: 0; }
+    .review-mode-row h3 { margin: 0; }
+    .review-mode-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-color: rgb(124 242 200 / 35%); border-radius: 2px; color: var(--accent); font-size: var(--text-12); }
+    .review-mode-badge .icon { width: 13px; height: 13px; }
+    .offline-note { color: var(--secondary-text); font-size: var(--text-12); }
+    .ai-note { color: var(--secondary-text); }
+    .review-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 25px; }
+    .review-columns h4 { margin: 16px 0 8px; color: var(--secondary-text); font-size: var(--text-12); font-weight: 600; }
+    .review-columns h4:first-child { margin-top: 18px; }
+    .explanation-list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+    .explanation-list li { position: relative; padding: 0 0 0 15px; color: var(--primary-text); font-size: var(--text-13); }
+    .explanation-list li::before { position: absolute; top: .65em; left: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); content: ""; }
+    #weaknesses li::before { background: var(--warm-signal); }
+    .improvement-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; counter-reset: improvement; }
+    .improvement-item { position: relative; display: block; padding: 0 0 0 43px; border: 0; border-bottom: 1px solid var(--rule); background: transparent; counter-increment: improvement; }
+    .improvement-item::before { position: absolute; top: 13px; left: 0; color: var(--accent); font: 500 var(--text-13)/1.5 var(--mono-font); content: counter(improvement, decimal-leading-zero); }
+    .step-toggle { display: flex; width: 100%; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 12px 0; border: 0; background: transparent; color: var(--primary-text); font: 550 var(--text-13)/1.5 var(--ui-font); text-align: left; cursor: pointer; }
+    .step-toggle .icon { flex: 0 0 auto; margin-top: 2px; color: var(--secondary-text); transition: transform 180ms ease; }
+    .step-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
+    .step-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 220ms ease; }
+    .step-panel[data-open="true"] { grid-template-rows: 1fr; }
+    .step-panel-inner { min-height: 0; overflow: hidden; }
+    .tip-evidence { display: grid; gap: 5px; margin: 9px 0 2px; padding: 10px 12px; border-left: 2px solid var(--accent); background: var(--accent-tint); color: var(--secondary-text); font-size: var(--text-12); }
+    .tip-evidence span { overflow-wrap: anywhere; }
+    .evidence-panel { margin-top: 0; padding: 18px 0; border-bottom: 1px solid var(--rule); }
+    .evidence-panel summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--primary-text); font-size: var(--text-13); font-weight: 600; cursor: pointer; }
+    .evidence-panel summary .icon { color: var(--secondary-text); transition: transform 180ms ease; }
+    .evidence-panel[open] summary .icon { transform: rotate(180deg); }
+    .project-details { padding-top: 0; }
+    .project-details summary { width: auto; }
+    .project-content { max-height: 360px; margin-top: 14px; padding: 14px 0; overflow: auto; border: 0; border-top: 1px solid var(--rule); background: transparent; color: var(--secondary-text); font: 400 var(--text-12)/1.7 var(--mono-font); }
+    .project-content mark { padding: 0 2px; background: var(--accent-tint); color: var(--primary-text); }
+    .project-content pre { background: var(--raised); }
+    .project-content a { color: var(--accent); }
+    .metadata { gap: 12px 20px; border-bottom: 0; }
+    .metadata dt { font-size: var(--text-12); }
+    .metadata dd { font: 400 var(--text-12)/1.5 var(--mono-font); }
+    .criterion-card { padding: 10px 0; border: 0; border-top: 1px solid var(--rule); background: transparent; }
+    .criterion-heading { font-size: var(--text-13); }
+    .criterion-heading span:last-child { color: var(--secondary-text); font: 400 var(--text-12)/1.5 var(--mono-font); }
+    .review-narrative { color: var(--primary-text); font: 400 var(--text-15)/1.7 var(--ui-font); }
+    .review-narrative a { color: var(--accent); }
+    .review-content { padding-top: 23px; }
+    .result-content { opacity: 1; transition: opacity 220ms ease; }
+    .result-content.is-updating { opacity: .46; }
+    .result-content.is-arriving { animation: result-arrive 260ms ease-out; }
+    @keyframes result-arrive { from { opacity: .55; } to { opacity: 1; } }
+    .settings-dialog { border-color: var(--rule); background: var(--surface); }
+    .settings-dialog::backdrop { background: rgb(0 0 0 / 72%); }
+    .page-footer { border-top-color: var(--rule); }
+
+    @media (max-width: 1023px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+      .readout { padding: 0; }
+      .readout > .readout-title { padding: 0; border: 0; }
+      .rating-placeholder, .rating-panel { min-height: 320px; }
+    }
+    @media (max-width: 600px) {
+      .page-shell { width: calc(100% - 32px); padding-top: 14px; }
+      .site-header { align-items: center; }
+      .workspace { gap: 26px; padding-top: 19px; }
+      .status-banner { align-items: flex-start; margin: 14px 0 18px; padding: 10px 11px; }
+      .status-copy { align-items: flex-start; gap: 9px; }
+      #service-status { max-width: 29ch; font-size: var(--text-12); }
+      .retry-button { flex: 0 0 auto; }
+      .panel-title { font-size: var(--text-22); }
+      .rating-placeholder, .rating-panel { min-height: 318px; }
+      .rating-panel { padding: 22px 18px; }
+      .rating-topline { flex-direction: row; align-items: flex-start; gap: 9px; }
+      #score-value { font-size: 40px; }
+      #result-source { max-width: 19ch; font-size: 11px; }
+      .review-columns { gap: 14px; }
+      .review-columns h4 { margin-top: 16px; }
+      .mode-breakdown p { align-items: flex-start; }
+      .mode-breakdown dd { text-align: right; }
+      .action-button { padding-inline: 13px; }
+    }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        scroll-behavior: auto !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-      }
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     }
   </style>
 </head>
 <body>
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 6v-3.9a3.4 3.4 0 0 0-.9-2.7c3-.3 6.1-1.5 6.1-6.7a5.2 5.2 0 0 0-1.4-3.6 4.8 4.8 0 0 0-.1-3.6S17.5.2 15 2.4a13.3 13.3 0 0 0-7 0C5.5.2 3.3 1.5 3.3 1.5a4.8 4.8 0 0 0-.1 3.6A5.2 5.2 0 0 0 1.8 8.7c0 5.2 3.1 6.4 6.1 6.7A3.4 3.4 0 0 0 7 18.1V22"/></symbol>
+    <symbol id="icon-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 17.4 6L20 12M4 12l2.6 6A7 7 0 0 0 18.4 15"/></symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24"><path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></symbol>
+    <symbol id="icon-review" viewBox="0 0 24 24"><path d="M12 3 14.2 9.8 21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z"/><path d="m19 3 .8 2.2L22 6l-2.2.8L19 9l-.8-2.2L16 6l2.2-.8L19 3Z"/></symbol>
+    <symbol id="icon-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 14 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14Z"/></symbol>
+    <symbol id="icon-arrow-up" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+    <symbol id="icon-arrow-down" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7v10H7"/></symbol>
+    <symbol id="icon-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></symbol>
+  </svg>
   <div class="page-shell">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">H</div>
-        <div>
-          <h1>HackScope</h1>
-          <p>Hackathon project signal</p>
-        </div>
-      </div>
-      <div class="topbar-actions">
-        <p class="service-status" id="service-status" role="status">Connecting to local model</p>
-        <button class="settings-button" id="settings-button" type="button" aria-label="Open settings" aria-haspopup="dialog" aria-controls="settings-dialog" title="Settings">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M19.4 13a7.7 7.7 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L15 3h-4l-.4 3a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 3h4l.4-3a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>
-          </svg>
-        </button>
+    <header class="site-header">
+      <p class="brand">HackScope</p>
+      <div class="header-actions">
+        <button class="text-button" id="settings-button" type="button">Settings</button>
       </div>
     </header>
 
-    <main>
-      <section class="intro-section" id="intro" aria-labelledby="intro-title">
-        <p class="section-kicker">A quick orientation</p>
-        <h2 id="intro-title" tabindex="-1">How HackScope works</h2>
-        <p>Use a repository or a slide deck to get a rough signal and decide what to improve next.</p>
-        <div class="step-grid">
-          <article class="step">
-            <span class="step-number">01</span>
-            <p>Paste a GitHub repo link, or upload your <code>.pptx</code> slides.</p>
-          </article>
-          <article class="step">
-            <span class="step-number">02</span>
-            <p>Click Analyze and wait a few seconds while the project is read and scored.</p>
-          </article>
-          <article class="step">
-            <span class="step-number">03</span>
-            <p>Review the win signal, the weaknesses, and the five improvements, then revise and run it again.</p>
-          </article>
-        </div>
-        <p class="score-note">The score is a rough signal from text patterns, not a prediction of winning.</p>
-        <div class="intro-dismiss-row">
-          <button class="glass-button" id="dismiss-intro" type="button" aria-label="Dismiss the introduction">Got it</button>
-        </div>
-      </section>
+    <section class="status-banner" id="service-banner" data-state="checking" aria-live="polite" aria-atomic="true">
+      <p class="status-copy">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>
+          <span id="service-status" role="status">Checking local model</span>
+          <span id="offline-instruction" hidden> Start it with <code>py -3.14 .\app.py</code></span>
+        </span>
+      </p>
+      <button class="retry-button" id="retry-connection" type="button" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#icon-refresh"></use></svg>
+        Retry connection
+      </button>
+    </section>
 
-      <section class="workspace" aria-labelledby="workspace-title">
-        <div class="workspace-heading">
-          <div>
-            <p class="section-kicker">Project input</p>
-            <h2 id="workspace-title">Read the project</h2>
-            <p>Choose a public GitHub repository or a PowerPoint deck.</p>
-          </div>
-        </div>
+    <main class="workspace">
+      <section class="submission" aria-labelledby="submission-title">
+        <h1 class="panel-title" id="submission-title">Score this project</h1>
+        <p class="panel-description">Use a public repository or a slide deck to see what is already working and what to improve.</p>
 
         <div class="mode-tabs" role="tablist" aria-label="Project input type">
-          <button id="repo-tab" type="button" role="tab" aria-selected="true" aria-controls="repo-panel" tabindex="0">GitHub repository</button>
-          <button id="slides-tab" type="button" role="tab" aria-selected="false" aria-controls="slides-panel" tabindex="-1">PowerPoint slides</button>
+          <span class="segment-indicator" id="segment-indicator" aria-hidden="true"></span>
+          <button class="mode-tab" id="repo-tab" type="button" role="tab" aria-selected="true" aria-controls="repo-panel" tabindex="0">GitHub repository</button>
+          <button class="mode-tab" id="slides-tab" type="button" role="tab" aria-selected="false" aria-controls="slides-panel" tabindex="-1">PowerPoint slides</button>
         </div>
 
         <form id="analyze-form" novalidate>
           <div id="repo-panel" role="tabpanel" aria-labelledby="repo-tab">
-            <label class="field-label" for="repo-url">Repository URL</label>
-            <input class="text-input" id="repo-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://github.com/owner/repository" spellcheck="false">
-            <p class="field-help">Use a public repository link from github.com.</p>
+            <div class="field">
+              <div class="repository-label-row">
+                <label class="field-label" for="repo-url">Public repository URL</label>
+                <span class="required-mark">Required</span>
+              </div>
+              <input class="field-control" id="repo-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://github.com/owner/repository" spellcheck="false" required aria-required="true" aria-describedby="repo-help input-error">
+              <p class="field-help" id="repo-help">Private repositories cannot be read. Make yours public, or upload slides instead.</p>
+            </div>
           </div>
           <div id="slides-panel" role="tabpanel" aria-labelledby="slides-tab" hidden>
-            <label class="field-label" for="pptx-file">PowerPoint file</label>
-            <input class="file-input" id="pptx-file" name="file" type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation">
-            <p class="field-help">PowerPoint .pptx files under 4 MB.</p>
+            <div class="field">
+              <input id="pptx-file" name="file" type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" aria-label="Choose a PowerPoint deck">
+              <label class="file-drop-zone" for="pptx-file" id="file-drop-zone">
+                <svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg>
+                <strong id="pptx-file-name">Choose a PowerPoint deck</strong>
+                <span>Drop a .pptx file here, or browse</span>
+              </label>
+              <p class="field-help">PowerPoint files must be under 4 MB.</p>
+            </div>
           </div>
-          <div class="problem-statement-field">
-            <label class="field-label" for="problem-statement">Hackathon question or problem statement <span>(optional)</span></label>
-            <textarea class="text-area" id="problem-statement" name="problem_statement" maxlength="4000" placeholder="Paste the challenge prompt so Gemini can assess how well your project addresses it."></textarea>
-            <p class="field-help">Used for challenge-fit scoring. If you also provide a rubric or event URL, it becomes context for that rubric assessment. Requires a Gemini key.</p>
-          </div>
-          <div class="problem-statement-field">
-            <label class="field-label" for="hackathon-url">Hackathon page URL <span>(optional)</span></label>
-            <input class="text-input" id="hackathon-url" name="hackathon_url" type="url" inputmode="url" placeholder="https://...">
-            <p class="field-help">The page is read for event details and judging criteria. Requires a Gemini key.</p>
-          </div>
-          <div class="problem-statement-field">
-            <label class="field-label" for="judging-rubric">Judging rubric <span>(optional)</span></label>
-            <textarea class="text-area" id="judging-rubric" name="judging_rubric" maxlength="4000" placeholder="Paste criteria and weights, for example: impact 40%, technical execution 30%, originality 20%, presentation 10%."></textarea>
-            <p class="field-help">When a rubric or event URL is provided, the result is a weighted rubric assessment with evidence, not a win probability. If omitted, usual hackathon criteria are used.</p>
-          </div>
-          <div class="form-actions">
-            <button class="glass-button analyze-button" id="analyze-button" type="submit">
-              <span id="analyze-label">Analyze project</span>
+
+          <p class="inline-error" id="input-error" role="alert" aria-live="polite" hidden></p>
+
+          <div class="optional-field" data-open="false">
+            <button class="optional-toggle" id="prompt-toggle" type="button" aria-expanded="false" aria-controls="prompt-panel">
+              <span>Add challenge prompt</span><svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg>
             </button>
-            <button class="glass-button" id="reset-button" type="button">Reset</button>
+            <div class="optional-panel" id="prompt-panel" aria-hidden="true" inert>
+              <div class="optional-panel-inner">
+                <div class="field">
+                  <label class="field-label" for="problem-statement">Challenge prompt</label>
+                  <textarea class="field-control" id="problem-statement" name="problem_statement" maxlength="4000" placeholder="What problem does the hackathon ask teams to solve?"></textarea>
+                </div>
+              </div>
+            </div>
           </div>
-          <p class="error-message" id="input-error" role="alert" hidden></p>
+          <div class="optional-field" data-open="false">
+            <button class="optional-toggle" id="event-toggle" type="button" aria-expanded="false" aria-controls="event-panel">
+              <span>Add hackathon page</span><svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+            </button>
+            <div class="optional-panel" id="event-panel" aria-hidden="true" inert>
+              <div class="optional-panel-inner">
+                <div class="field">
+                  <label class="field-label" for="hackathon-url">Hackathon page</label>
+                  <input class="field-control" id="hackathon-url" name="hackathon_url" type="url" maxlength="2048" placeholder="https://...">
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="optional-field" data-open="false">
+            <button class="optional-toggle" id="rubric-toggle" type="button" aria-expanded="false" aria-controls="rubric-panel">
+              <span>Add judging criteria</span><svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+            </button>
+            <div class="optional-panel" id="rubric-panel" aria-hidden="true" inert>
+              <div class="optional-panel-inner">
+                <div class="field">
+                  <label class="field-label" for="judging-rubric">Judging criteria</label>
+                  <textarea class="field-control" id="judging-rubric" name="judging_rubric" maxlength="4000" placeholder="Add criteria and weights if the event provides them."></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="action-button" id="analyze-button" type="submit" disabled><span class="button-spinner" id="button-spinner" aria-hidden="true" hidden></span><span id="analyze-button-label">Score this project</span></button>
+            <button class="action-button secondary" id="reset-button" type="button">Reset</button>
+          </div>
+          <p class="field-help" id="offline-submit-help" hidden>Scoring is unavailable while the local service is offline.</p>
+          <div class="loading-state" id="loading-state" hidden>
+            <p class="loading-title">Current step: <span id="loading-step-label">Reading repository</span></p>
+            <ul class="progress-list" id="progress-list" aria-label="Analysis progress">
+              <li id="step-reading" data-state="pending">Reading repository</li>
+              <li id="step-scoring" data-state="pending">Scoring</li>
+              <li id="step-review" data-state="pending">Writing review</li>
+              <li id="step-gemini" data-state="pending" hidden>Asking Gemini for a narrative</li>
+            </ul>
+          </div>
         </form>
       </section>
 
-      <section class="results" id="results" aria-labelledby="results-title" aria-live="polite" hidden>
-        <div class="results-heading">
-          <div>
-            <p class="section-kicker">Analysis complete</p>
-            <h2 id="results-title" tabindex="-1">Project signal</h2>
-            <p id="result-source"></p>
+      <section class="readout" id="results" aria-labelledby="readout-title" aria-live="polite">
+        <h2 class="readout-title" id="readout-title">Review readout</h2>
+        <div class="rating-stage">
+          <div class="rating-placeholder" id="idle-readout">
+            <svg class="placeholder-outline" viewBox="0 0 260 140" aria-hidden="true">
+              <path d="M22 18h216v104H22zM22 44h216M22 96h216M72 18v104m116-104v104"/>
+            </svg>
+            <p>Your rating, evidence, and next steps will appear here.</p>
           </div>
-          <button class="glass-button" id="reset-results" type="button">Reset</button>
+
+          <div id="result-content" class="result-content" hidden>
+            <section class="rating-panel" id="rating-panel" aria-labelledby="score-label">
+              <div class="rating-topline">
+                <div>
+                  <p id="score-label">Rating</p>
+                  <output id="score-value" for="score-meter">0</output><span class="rating-denominator">/ 100</span>
+                </div>
+                <p id="result-source"></p>
+              </div>
+              <div class="rating-scale-wrap">
+                <div id="score-meter" role="meter" aria-label="Rating" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <div id="score-fill"></div>
+                  <span class="rating-marker" id="rating-marker" aria-hidden="true"></span>
+                </div>
+                <div class="scale-labels" aria-hidden="true"><span>0</span><span>100</span></div>
+              </div>
+              <p id="score-caveat">A rough signal, not a prediction of winning.</p>
+              <p id="score-change" hidden><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up"></use></svg><span></span></p>
+              <p class="rating-note" id="intro" hidden>Use the evidence below to choose your next improvement.</p>
+              <button class="text-button" id="dismiss-intro" type="button" hidden>Dismiss note</button>
+              <dl class="mode-breakdown" id="baseline-breakdown" hidden>
+                <p><dt>Model signal</dt><dd id="base-score-value"></dd></p>
+              </dl>
+              <dl class="mode-breakdown" id="challenge-breakdown" hidden>
+                <p><dt>Model signal, weighted</dt><dd id="challenge-base-value"></dd></p>
+                <p><dt>Challenge fit</dt><dd id="challenge-fit-value"></dd></p>
+                <p id="challenge-fit-reasoning"></p>
+              </dl>
+              <section class="readout-section" id="judging-summary" aria-labelledby="judging-title" hidden>
+                <h3 id="judging-title">Judging criteria</h3>
+                <p id="rubric-caption">Rubric assessment, not a prediction of winning.</p>
+                <p>Baseline model signal: <strong id="judging-base-score"></strong></p>
+                <div class="criteria-list" id="judging-criteria"></div>
+              </section>
+            </section>
+
+            <section class="readout-section" aria-labelledby="local-review-title">
+              <div class="review-columns">
+                <div>
+                  <h3 id="local-review-title">Strengths</h3>
+                  <ul class="explanation-list" id="strengths"></ul>
+                </div>
+                <div>
+                  <h3 id="weakness-title">Weaknesses</h3>
+                  <ul class="explanation-list" id="weaknesses"></ul>
+                </div>
+              </div>
+            </section>
+
+            <section class="readout-section" aria-labelledby="improvements-title">
+              <h3 id="improvements-title">Five ranked next steps</h3>
+              <ol class="improvement-list" id="improvements"></ol>
+            </section>
+
+            <details class="evidence-panel project-details">
+              <summary>
+                <span>Evidence panel</span>
+                <svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+              </summary>
+              <dl class="metadata" aria-label="Project details">
+                <div><dt>Text analyzed</dt><dd id="text-length"></dd></div>
+                <div><dt>Description length</dt><dd id="description-length"></dd></div>
+                <div><dt id="document-text-label">README text</dt><dd id="readme-length"></dd></div>
+                <div><dt>Repository topics</dt><dd id="tag-count"></dd></div>
+                <div><dt>Demo video</dt><dd id="demo-video"></dd></div>
+              </dl>
+              <div class="project-content" id="project-text"></div>
+            </details>
+
+            <section class="readout-section review-content" aria-labelledby="narrative-title">
+              <div class="review-mode-row">
+                <h3 id="narrative-title">Review method</h3>
+                <span class="review-mode-badge" id="review-mode-badge"><svg class="icon" aria-hidden="true"><use href="#icon-review"></use></svg>Local model review</span>
+                <p class="offline-note" id="offline-note">Runs offline.</p>
+              </div>
+              <p class="ai-note" id="ai-key-note" hidden>
+                Gemini narrative is optional.
+                <button class="link-button" id="open-key-dialog" type="button">Add a key in Settings</button>
+              </p>
+              <div class="review-narrative" id="review-output" hidden></div>
+              <p class="inline-error" id="review-error" role="alert" hidden></p>
+              <div class="form-actions">
+                <button class="action-button secondary" id="review-button" type="button">Get AI narrative</button>
+                <p class="field-help" id="review-hint">The local review is ready.</p>
+              </div>
+            </section>
+
+            <div class="form-actions">
+              <button class="action-button secondary" id="reset-results" type="button">Reset results</button>
+            </div>
+          </div>
         </div>
-
-        <div class="results-grid">
-          <div class="score-block">
-            <p class="score-label" id="score-label">Rough win signal</p>
-            <output class="score-value" id="score-value">--</output>
-            <div class="meter-track" id="score-meter" role="meter" aria-label="Rough win signal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-              <div class="meter-fill" id="score-fill"></div>
-            </div>
-            <p class="score-caveat" id="score-caveat">A model signal, not a calibrated probability.</p>
-            <div class="challenge-summary" id="challenge-summary" hidden>
-              <p><strong>Baseline ML signal:</strong> <span id="base-score-value"></span></p>
-              <p><strong>Challenge fit:</strong> <span id="challenge-fit-value"></span></p>
-              <p id="challenge-fit-reasoning"></p>
-              <p><strong>Problem statement:</strong> <span id="problem-statement-result"></span></p>
-              <p class="score-caveat">Heuristic blend; this is not a calibrated probability.</p>
-            </div>
-            <div class="challenge-summary" id="judging-summary" hidden>
-              <p><strong>Baseline ML signal:</strong> <span id="judging-base-score"></span></p>
-              <p><strong>Criteria and evidence:</strong></p>
-              <ul id="judging-criteria"></ul>
-              <p class="score-caveat">Rubric assessment, not a prediction of winning.</p>
-            </div>
-          </div>
-          <dl class="metric-list">
-            <div><dt>Text analyzed</dt><dd id="text-length">--</dd></div>
-            <div><dt>Description length</dt><dd id="description-length">--</dd></div>
-            <div><dt id="document-text-label">README text</dt><dd id="readme-length">--</dd></div>
-            <div><dt>Repository topics</dt><dd id="tag-count">--</dd></div>
-            <div><dt>Demo video</dt><dd id="demo-video">--</dd></div>
-          </dl>
-        </div>
-
-        <section class="review-row result-section" aria-labelledby="project-content-title">
-          <h3 id="project-content-title">Project content read</h3>
-          <p>Review the text extracted from the GitHub repository or PowerPoint deck.</p>
-          <details class="project-text-details">
-            <summary>Show extracted project text</summary>
-            <div class="project-markdown" id="project-text"></div>
-          </details>
-        </section>
-
-        <section class="review-row result-section" aria-labelledby="review-title">
-          <h3 id="review-title">AI project review</h3>
-          <p>Ask Gemini to identify weaknesses and suggest five prioritized improvements after reading the project.</p>
-          <div class="review-actions">
-            <button class="glass-button" id="review-button" type="button">Get AI review</button>
-            <p id="review-hint">Enter a personal key or use the app's configured Gemini key.</p>
-            <p class="error-message" id="review-error" role="alert" hidden></p>
-            <div class="review-output" id="review-output" hidden></div>
-          </div>
-        </section>
       </section>
     </main>
 
     <footer class="page-footer">
-      <span>HackScope ML · Local analysis</span>
-      <button class="text-link" id="show-intro" type="button" hidden>Show intro again</button>
+      <span>HackScope</span>
+      <button class="text-button" id="show-intro" type="button" hidden>Show note</button>
     </footer>
   </div>
 
   <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
-    <div class="settings-dialog-heading">
-      <div>
-        <p class="section-kicker">Personal settings</p>
-        <h2 id="settings-title">Gemini API key</h2>
-      </div>
-      <button class="glass-button settings-close" id="settings-close-button" type="button">Close</button>
-    </div>
+    <h2 id="settings-title">Gemini API key</h2>
     <label class="field-label" for="gemini-api-key">Google AI Studio API key</label>
     <div class="key-entry">
-      <input class="text-input" id="gemini-api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini API key">
-      <button class="glass-button clear-key-button" id="clear-key-button" type="button">Clear key</button>
+      <input class="field-control" id="gemini-api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini API key">
+      <button class="action-button secondary" id="clear-key-button" type="button">Clear key</button>
     </div>
     <p class="field-help">Stored in this browser tab's session only. The app sends it to Gemini only for challenge/rubric scoring or AI review; it is not saved by the app.</p>
+    <div class="dialog-actions">
+      <button class="action-button secondary" id="settings-close-button" type="button">Close</button>
+    </div>
   </dialog>
 
   <script>
-    const intro = document.getElementById("intro");
-    const dismissIntroButton = document.getElementById("dismiss-intro");
-    const showIntroButton = document.getElementById("show-intro");
+    const form = document.getElementById("analyze-form");
+    const analyzeButton = document.getElementById("analyze-button");
+    const analyzeButtonLabel = document.getElementById("analyze-button-label");
     const repoTab = document.getElementById("repo-tab");
     const slidesTab = document.getElementById("slides-tab");
     const repoPanel = document.getElementById("repo-panel");
     const slidesPanel = document.getElementById("slides-panel");
-    const form = document.getElementById("analyze-form");
-    const analyzeButton = document.getElementById("analyze-button");
-    const analyzeLabel = document.getElementById("analyze-label");
+    const repoUrl = document.getElementById("repo-url");
     const inputError = document.getElementById("input-error");
-    const results = document.getElementById("results");
-    const problemStatementInput = document.getElementById("problem-statement");
-    const hackathonUrlInput = document.getElementById("hackathon-url");
-    const judgingRubricInput = document.getElementById("judging-rubric");
-    const geminiApiKeyInput = document.getElementById("gemini-api-key");
+    const serviceBanner = document.getElementById("service-banner");
+    const serviceStatus = document.getElementById("service-status");
+    const retryButton = document.getElementById("retry-connection");
+    const offlineInstruction = document.getElementById("offline-instruction");
+    const offlineSubmitHelp = document.getElementById("offline-submit-help");
+    const fileDropZone = document.getElementById("file-drop-zone");
+    const pptxInput = document.getElementById("pptx-file");
+    const loadingState = document.getElementById("loading-state");
+    const apiKeyInput = document.getElementById("gemini-api-key");
     const settingsDialog = document.getElementById("settings-dialog");
-    const geminiApiKeyStorageKey = "hackscope.geminiApiKey";
-    const inputTabs = [repoTab, slidesTab];
-    let introDismissed = false;
-    let inputMode = "repo";
+    const storageKey = "hackscope.geminiApiKey";
+    const tabButtons = [repoTab, slidesTab];
+    const loadingSteps = [
+      ["step-reading", "Reading repository"],
+      ["step-scoring", "Scoring"],
+      ["step-review", "Writing review"],
+    ];
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let activeTab = "repo";
     let currentResult = null;
-    let aiReviewAvailable = false;
-    geminiApiKeyInput.value = sessionStorage.getItem(geminiApiKeyStorageKey) || "";
+    let serverGeminiAvailable = false;
+    let modelLoaded = false;
+    let healthPollTimer = null;
+    let healthCheckInProgress = false;
+    let loadingTimers = [];
+    let clientValidationMessage = "";
+    let evidenceTerms = [];
 
-    document.getElementById("settings-button").addEventListener("click", () => {
-      settingsDialog.showModal();
-      geminiApiKeyInput.focus();
-    });
-    document.getElementById("settings-close-button").addEventListener("click", () => {
-      settingsDialog.close();
-    });
+    apiKeyInput.value = sessionStorage.getItem(storageKey) || "";
 
-    function updateReviewHint() {
-      document.getElementById("review-hint").textContent =
-        aiReviewAvailable || geminiApiKeyInput.value.trim()
-          ? "Optional review of project weaknesses and five prioritized improvements."
-          : "Enter a personal key or use the app's configured Gemini key.";
+    function currentApiKey() {
+      return apiKeyInput.value.trim();
     }
 
-    geminiApiKeyInput.addEventListener("input", () => {
-      const apiKey = geminiApiKeyInput.value.trim();
-      if (apiKey) sessionStorage.setItem(geminiApiKeyStorageKey, apiKey);
-      else sessionStorage.removeItem(geminiApiKeyStorageKey);
-      updateReviewHint();
-    });
-
-    document.getElementById("clear-key-button").addEventListener("click", () => {
-      geminiApiKeyInput.value = "";
-      sessionStorage.removeItem(geminiApiKeyStorageKey);
-      updateReviewHint();
-      geminiApiKeyInput.focus();
-    });
-
-    function setIntroDismissed(dismissed) {
-      introDismissed = dismissed;
-      intro.hidden = introDismissed;
-      showIntroButton.hidden = !introDismissed;
-      if (introDismissed) {
-        showIntroButton.focus();
-      } else {
-        document.getElementById("intro-title").focus?.();
-      }
+    function geminiAvailable() {
+      return Boolean(serverGeminiAvailable || currentApiKey());
     }
 
-    dismissIntroButton.addEventListener("click", () => setIntroDismissed(true));
-    showIntroButton.addEventListener("click", () => setIntroDismissed(false));
-
-    function selectInputMode(mode, focusTab = false) {
-      inputMode = mode;
-      const repoSelected = mode === "repo";
+    function selectTab(name, focus = false) {
+      activeTab = name;
+      const repoSelected = name === "repo";
       repoTab.setAttribute("aria-selected", String(repoSelected));
-      slidesTab.setAttribute("aria-selected", String(!repoSelected));
       repoTab.tabIndex = repoSelected ? 0 : -1;
+      slidesTab.setAttribute("aria-selected", String(!repoSelected));
       slidesTab.tabIndex = repoSelected ? -1 : 0;
       repoPanel.hidden = !repoSelected;
       slidesPanel.hidden = repoSelected;
-      if (focusTab) (repoSelected ? repoTab : slidesTab).focus();
+      document.getElementById("segment-indicator").style.transform = repoSelected ? "translateX(0)" : "translateX(100%)";
+      repoUrl.required = repoSelected;
+      repoUrl.setAttribute("aria-required", String(repoSelected));
+      validateRepositoryUrl(false);
+      markChanged();
+      if (focus) (repoSelected ? repoTab : slidesTab).focus();
     }
 
-    repoTab.addEventListener("click", () => selectInputMode("repo"));
-    slidesTab.addEventListener("click", () => selectInputMode("slides"));
-    inputTabs.forEach((tab, index) => {
+    repoTab.addEventListener("click", () => selectTab("repo"));
+    slidesTab.addEventListener("click", () => selectTab("slides"));
+    tabButtons.forEach((tab, index) => {
       tab.addEventListener("keydown", (event) => {
-        let nextIndex = index;
-        if (event.key === "ArrowRight") nextIndex = (index + 1) % inputTabs.length;
-        else if (event.key === "ArrowLeft") nextIndex = (index + inputTabs.length - 1) % inputTabs.length;
-        else if (event.key === "Home") nextIndex = 0;
-        else if (event.key === "End") nextIndex = inputTabs.length - 1;
+        let next = index;
+        if (event.key === "ArrowRight") next = (index + 1) % tabButtons.length;
+        else if (event.key === "ArrowLeft") next = (index + tabButtons.length - 1) % tabButtons.length;
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = tabButtons.length - 1;
         else return;
         event.preventDefault();
-        selectInputMode(nextIndex === 0 ? "repo" : "slides", true);
+        selectTab(next === 0 ? "repo" : "slides", true);
       });
     });
 
-    function setLoading(loading) {
-      analyzeButton.disabled = loading;
-      analyzeLabel.innerHTML = loading
-        ? `<span class="loading-label"><span class="spinner" aria-hidden="true"></span>${problemStatementInput.value.trim() ? "Reading project and challenge" : "Reading project"}</span>`
-        : "Analyze project";
-      form.setAttribute("aria-busy", String(loading));
+    function setOptionalExpanded(button, expanded) {
+      const wrapper = button.closest(".optional-field");
+      const panel = document.getElementById(button.getAttribute("aria-controls"));
+      wrapper.dataset.open = String(expanded);
+      button.setAttribute("aria-expanded", String(expanded));
+      panel.setAttribute("aria-hidden", String(!expanded));
+      panel.inert = !expanded;
     }
 
-    function showInputError(message) {
+    document.querySelectorAll(".optional-toggle").forEach((button) => {
+      button.addEventListener("click", () => {
+        const panel = document.getElementById(button.getAttribute("aria-controls"));
+        const hasValue = Array.from(panel.querySelectorAll("input, textarea")).some((field) => field.value.trim());
+        const expanded = button.getAttribute("aria-expanded") === "true";
+        if (expanded && hasValue) return;
+        setOptionalExpanded(button, !expanded);
+      });
+    });
+
+    function markChanged() {
+      if (currentResult) analyzeButtonLabel.textContent = "Re-run with changes";
+      if (!clientValidationMessage) inputError.hidden = true;
+    }
+
+    function validateRepositoryUrl(showEmpty) {
+      const value = repoUrl.value.trim();
+      let message = "";
+      if (!value && showEmpty && activeTab === "repo") {
+        message = "Enter a public GitHub repository URL.";
+      } else if (value && activeTab === "repo") {
+        try {
+          const parsed = new URL(value);
+          const path = parsed.pathname.replace(/\/+$/, "").replace(/\.git$/i, "");
+          const parts = path.split("/").filter(Boolean);
+          if (parsed.protocol !== "https:" || parsed.hostname.toLowerCase() !== "github.com" || parts.length !== 2) {
+            message = "Use a repository URL like https://github.com/owner/repository.";
+          }
+        } catch (_error) {
+          message = "Check the URL format. Use https://github.com/owner/repository.";
+        }
+      }
+      clientValidationMessage = message;
       inputError.textContent = message;
       inputError.hidden = !message;
+      repoUrl.setAttribute("aria-invalid", String(Boolean(message)));
+      return !message;
     }
+
+    repoUrl.addEventListener("input", () => {
+      validateRepositoryUrl(false);
+      markChanged();
+    });
+
+    form.querySelectorAll("input, textarea").forEach((field) => {
+      if (field === repoUrl) return;
+      const update = () => {
+        markChanged();
+        const toggle = field.closest(".optional-panel")?.previousElementSibling;
+        if (field.value.trim() && toggle) setOptionalExpanded(toggle, true);
+      };
+      field.addEventListener("input", update);
+      field.addEventListener("change", update);
+    });
+
+    document.querySelectorAll(".optional-toggle").forEach((button) => {
+      const panel = document.getElementById(button.getAttribute("aria-controls"));
+      const field = panel.querySelector("input, textarea");
+      if (field && field.value.trim()) setOptionalExpanded(button, true);
+    });
+
+    function updatePptxLabel() {
+      const file = pptxInput.files && pptxInput.files[0];
+      document.getElementById("pptx-file-name").textContent = file ? file.name : "Choose a PowerPoint deck";
+      markChanged();
+    }
+
+    pptxInput.addEventListener("change", updatePptxLabel);
+    ["dragenter", "dragover"].forEach((eventName) => {
+      fileDropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        fileDropZone.classList.add("drag-over");
+      });
+    });
+    ["dragleave", "drop"].forEach((eventName) => {
+      fileDropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        fileDropZone.classList.remove("drag-over");
+      });
+    });
+    fileDropZone.addEventListener("drop", (event) => {
+      const files = event.dataTransfer && event.dataTransfer.files;
+      if (!files || !files.length) return;
+      const transfer = new DataTransfer();
+      Array.from(files).forEach((file) => transfer.items.add(file));
+      pptxInput.files = transfer.files;
+      updatePptxLabel();
+    });
+
+    document.getElementById("settings-button").addEventListener("click", () => settingsDialog.showModal());
+    document.getElementById("open-key-dialog").addEventListener("click", () => settingsDialog.showModal());
+    document.getElementById("settings-close-button").addEventListener("click", () => settingsDialog.close());
+    apiKeyInput.addEventListener("input", () => {
+      const key = currentApiKey();
+      if (key) sessionStorage.setItem(storageKey, key);
+      else sessionStorage.removeItem(storageKey);
+      updateKeyNote();
+    });
+    document.getElementById("clear-key-button").addEventListener("click", () => {
+      apiKeyInput.value = "";
+      sessionStorage.removeItem(storageKey);
+      updateKeyNote();
+      apiKeyInput.focus();
+    });
+
+    function updateKeyNote() {
+      const keyNeeded = currentResult && !geminiAvailable();
+      document.getElementById("ai-key-note").hidden = !keyNeeded;
+      document.getElementById("review-hint").textContent = keyNeeded
+        ? "The local review is ready. Add a key for a Gemini narrative."
+        : "The local review is ready.";
+    }
+
+    document.getElementById("dismiss-intro").addEventListener("click", () => {
+      document.getElementById("intro").hidden = true;
+      document.getElementById("show-intro").hidden = false;
+    });
+    document.getElementById("show-intro").addEventListener("click", () => {
+      document.getElementById("intro").hidden = false;
+      document.getElementById("show-intro").hidden = true;
+    });
+
+    function appendHighlightedText(parent, text) {
+      const terms = evidenceTerms
+        .filter((term) => term && text.toLowerCase().includes(term.toLowerCase()))
+        .sort((left, right) => right.length - left.length);
+      if (!terms.length) {
+        parent.appendChild(document.createTextNode(text));
+        return;
+      }
+      const escaped = terms.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      const pattern = new RegExp(`(${escaped.join("|")})`, "gi");
+      let offset = 0;
+      for (const match of text.matchAll(pattern)) {
+        if (match.index > offset) parent.appendChild(document.createTextNode(text.slice(offset, match.index)));
+        const mark = document.createElement("mark");
+        mark.textContent = match[0];
+        mark.title = "Feature that influenced the rating";
+        parent.appendChild(mark);
+        offset = match.index + match[0].length;
+      }
+      if (offset < text.length) parent.appendChild(document.createTextNode(text.slice(offset)));
+    }
+
+    function renderInline(parent, text, highlightEvidence = false) {
+      const pattern = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*]+\*|_[^_]+_|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;
+      let offset = 0;
+      for (const match of text.matchAll(pattern)) {
+        const token = match[0];
+        const start = match.index;
+        if (start > offset) {
+          if (highlightEvidence) appendHighlightedText(parent, text.slice(offset, start));
+          else parent.appendChild(document.createTextNode(text.slice(offset, start)));
+        }
+        let node;
+        if (token.startsWith("**") || token.startsWith("__")) {
+          node = document.createElement("strong");
+          if (highlightEvidence) appendHighlightedText(node, token.slice(2, -2));
+          else node.textContent = token.slice(2, -2);
+        } else if (token.startsWith("`")) {
+          node = document.createElement("code");
+          if (highlightEvidence) appendHighlightedText(node, token.slice(1, -1));
+          else node.textContent = token.slice(1, -1);
+        } else if (token.startsWith("*") || token.startsWith("_")) {
+          node = document.createElement("em");
+          if (highlightEvidence) appendHighlightedText(node, token.slice(1, -1));
+          else node.textContent = token.slice(1, -1);
+        } else {
+          const separator = token.lastIndexOf("](");
+          const link = document.createElement("a");
+          const url = new URL(token.slice(separator + 2, -1));
+          link.href = url.href;
+          link.rel = "noopener noreferrer";
+          link.target = "_blank";
+          if (highlightEvidence) appendHighlightedText(link, token.slice(1, separator));
+          else link.textContent = token.slice(1, separator);
+          node = link;
+        }
+        parent.appendChild(node);
+        offset = start + token.length;
+      }
+      if (offset < text.length) {
+        if (highlightEvidence) appendHighlightedText(parent, text.slice(offset));
+        else parent.appendChild(document.createTextNode(text.slice(offset)));
+      }
+    }
+
+    function renderMarkdown(container, markdown, projectText = false) {
+      const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
+      container.replaceChildren();
+      const blockStart = (line) => /^(?:\s*```|\s{0,3}#{1,6}\s+|\s{0,3}>|\s{0,3}(?:[-*_]\s*){3,}$|\s*(?:[-*+]\s+|\d+[.)]\s+))/.test(line);
+      let line = 0;
+
+      while (line < lines.length) {
+        const value = lines[line];
+        if (!value.trim()) {
+          line += 1;
+          continue;
+        }
+        if (/^\s*```/.test(value)) {
+          line += 1;
+          const contents = [];
+          while (line < lines.length && !/^\s*```/.test(lines[line])) contents.push(lines[line++]);
+          if (line < lines.length) line += 1;
+          const pre = document.createElement("pre");
+          const code = document.createElement("code");
+          code.textContent = contents.join("\n");
+          pre.appendChild(code);
+          container.appendChild(pre);
+          continue;
+        }
+        const heading = value.match(/^\s{0,3}(#{1,6})\s+(.*)$/);
+        if (heading) {
+          const level = Math.min(projectText ? 3 : 4, heading[1].length);
+          const element = document.createElement(`h${level}`);
+          renderInline(element, heading[2].replace(/\s+#+\s*$/, ""), projectText);
+          container.appendChild(element);
+          line += 1;
+          continue;
+        }
+        if (/^\s{0,3}(?:(?:-\s*){3,}|(?:_\s*){3,}|(?:\*\s*){3,})$/.test(value)) {
+          container.appendChild(document.createElement("hr"));
+          line += 1;
+          continue;
+        }
+        if (/^\s*>/.test(value)) {
+          const quote = document.createElement("blockquote");
+          const paragraph = document.createElement("p");
+          const quoted = [];
+          while (line < lines.length && /^\s*>/.test(lines[line])) quoted.push(lines[line++].replace(/^\s*>\s?/, ""));
+          renderInline(paragraph, quoted.join(" "), projectText);
+          quote.appendChild(paragraph);
+          container.appendChild(quote);
+          continue;
+        }
+        const marker = value.match(/^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$/);
+        if (marker) {
+          const ordered = Boolean(marker[2]);
+          const list = document.createElement(ordered ? "ol" : "ul");
+          while (line < lines.length) {
+            const item = lines[line].match(/^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$/);
+            if (!item || Boolean(item[2]) !== ordered) break;
+            const entry = document.createElement("li");
+            renderInline(entry, item[3], projectText);
+            list.appendChild(entry);
+            line += 1;
+          }
+          container.appendChild(list);
+          continue;
+        }
+        const paragraphLines = [];
+        while (line < lines.length && lines[line].trim() && !blockStart(lines[line])) paragraphLines.push(lines[line++].trim());
+        if (!paragraphLines.length) paragraphLines.push(lines[line++]);
+        const paragraph = document.createElement("p");
+        renderInline(paragraph, paragraphLines.join(" "), projectText);
+        container.appendChild(paragraph);
+      }
+    }
+
+    function appendTextList(id, entries) {
+      const list = document.getElementById(id);
+      list.replaceChildren();
+      for (const entry of entries || []) {
+        const item = document.createElement("li");
+        item.textContent = typeof entry === "string" ? entry : entry.title || entry.message || "";
+        list.appendChild(item);
+      }
+    }
+
+    function setLoadingStep(index) {
+      for (const [stepIndex, [id, label]] of loadingSteps.entries()) {
+        const step = document.getElementById(id);
+        step.dataset.state = stepIndex < index ? "complete" : stepIndex === index ? "active" : "pending";
+        if (stepIndex === index) document.getElementById("loading-step-label").textContent = label;
+      }
+    }
+
+    function clearLoadingTimers() {
+      loadingTimers.forEach((timer) => clearTimeout(timer));
+      loadingTimers = [];
+    }
+
+    function showLoading(show) {
+      clearLoadingTimers();
+      loadingState.hidden = !show;
+      document.getElementById("button-spinner").hidden = !show;
+      document.getElementById("step-gemini").hidden = true;
+      document.getElementById("result-content").classList.toggle("is-updating", show && Boolean(currentResult));
+      if (!show) return;
+      setLoadingStep(0);
+      loadingTimers.push(setTimeout(() => setLoadingStep(1), 650));
+      loadingTimers.push(setTimeout(() => setLoadingStep(2), 1450));
+    }
+
+    function completeLoading() {
+      clearLoadingTimers();
+      for (const [id] of loadingSteps) document.getElementById(id).dataset.state = "complete";
+    }
+
+    function displayScore(value, startValue = 0) {
+      const target = Math.max(0, Math.min(100, Number(value) || 0));
+      const start = reducedMotion.matches ? target : Math.max(0, Math.min(100, Number(startValue) || 0));
+      const meter = document.getElementById("score-meter");
+      const fill = document.getElementById("score-fill");
+      const marker = document.getElementById("rating-marker");
+      const output = document.getElementById("score-value");
+      meter.setAttribute("aria-valuenow", target.toFixed(1));
+      document.querySelector(".rating-panel").style.setProperty("--glow-strength", String(0.08 + target / 100 * 0.44));
+      marker.style.transition = "none";
+      fill.style.transition = "none";
+      marker.style.left = `${start}%`;
+      fill.style.width = `${start}%`;
+      output.textContent = start.toFixed(1);
+
+      if (reducedMotion.matches || Math.abs(target - start) < 0.01) {
+        marker.style.left = `${target}%`;
+        fill.style.width = `${target}%`;
+        output.textContent = target.toFixed(1);
+        return;
+      }
+
+      const startedAt = performance.now();
+      function animate(now) {
+        const progress = Math.min(1, (now - startedAt) / 600);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = start + (target - start) * eased;
+        marker.style.left = `${current}%`;
+        fill.style.width = `${current}%`;
+        output.textContent = current.toFixed(1);
+        if (progress < 1) requestAnimationFrame(animate);
+        else output.textContent = target.toFixed(1);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function formatCount(value) {
+      return new Intl.NumberFormat().format(Number(value) || 0);
+    }
+
+    function createIcon(name) {
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      icon.classList.add("icon");
+      icon.setAttribute("aria-hidden", "true");
+      use.setAttribute("href", `#${name}`);
+      icon.appendChild(use);
+      return icon;
+    }
+
+    function renderImprovementSteps(entries) {
+      const list = document.getElementById("improvements");
+      list.replaceChildren();
+      for (const [index, tip] of (entries || []).slice(0, 5).entries()) {
+        const item = document.createElement("li");
+        item.className = "improvement-item";
+        const titleText = typeof tip === "string" ? tip : tip.title || tip.message || "Review this project signal";
+        const toggle = document.createElement("button");
+        toggle.className = "step-toggle";
+        toggle.type = "button";
+        toggle.setAttribute("aria-expanded", String(index === 0));
+        toggle.setAttribute("aria-controls", `next-step-panel-${index + 1}`);
+        const title = document.createElement("span");
+        title.textContent = titleText;
+        toggle.append(title, createIcon("icon-chevron"));
+        const panel = document.createElement("div");
+        panel.className = "step-panel";
+        panel.id = `next-step-panel-${index + 1}`;
+        panel.dataset.open = String(index === 0);
+        panel.setAttribute("aria-hidden", String(index !== 0));
+        panel.inert = index !== 0;
+        const panelInner = document.createElement("div");
+        panelInner.className = "step-panel-inner";
+
+        const evidence = document.createElement("div");
+        evidence.className = "tip-evidence";
+        const feature = typeof tip === "object" && tip ? tip.feature : null;
+        if (!feature || feature === "generic") {
+          const guidance = document.createElement("span");
+          guidance.textContent = "General judging guidance. No single model feature drove this suggestion.";
+          evidence.appendChild(guidance);
+        } else {
+          const featureLine = document.createElement("span");
+          featureLine.textContent = `Feature: ${String(feature).replace(/_/g, " ")}`;
+          evidence.appendChild(featureLine);
+          if (Number.isFinite(Number(tip.contribution))) {
+            const contribution = document.createElement("span");
+            contribution.textContent = `Model contribution: ${Number(tip.contribution).toFixed(3)}`;
+            evidence.appendChild(contribution);
+          }
+          if (tip.evidence) {
+            const evidenceLine = document.createElement("span");
+            evidenceLine.textContent = String(tip.evidence);
+            evidence.appendChild(evidenceLine);
+          }
+        }
+        panelInner.appendChild(evidence);
+        panel.appendChild(panelInner);
+        toggle.addEventListener("click", () => {
+          const expanded = toggle.getAttribute("aria-expanded") !== "true";
+          toggle.setAttribute("aria-expanded", String(expanded));
+          panel.dataset.open = String(expanded);
+          panel.setAttribute("aria-hidden", String(!expanded));
+          panel.inert = !expanded;
+        });
+        item.append(toggle, panel);
+        list.appendChild(item);
+      }
+    }
+
+    function updateReviewBadge(enriched) {
+      const badge = document.getElementById("review-mode-badge");
+      badge.replaceChildren(
+        createIcon(enriched ? "icon-sparkles" : "icon-review"),
+        document.createTextNode(enriched ? "Gemini-enriched review" : "Local model review"),
+      );
+      document.getElementById("offline-note").hidden = Boolean(enriched);
+    }
+
+    function renderResult(data) {
+      const previousScore = currentResult ? Number(currentResult.rating) : null;
+      const rerun = Number.isFinite(previousScore);
+      const resultContent = document.getElementById("result-content");
+      currentResult = data;
+      document.getElementById("idle-readout").hidden = true;
+      loadingState.hidden = true;
+      resultContent.hidden = false;
+      resultContent.classList.remove("is-updating");
+      resultContent.classList.add("is-arriving");
+      setTimeout(() => resultContent.classList.remove("is-arriving"), reducedMotion.matches ? 0 : 280);
+      document.getElementById("result-source").textContent = data.source_name || "";
+      displayScore(data.rating, rerun ? previousScore : 0);
+
+      const scoreChange = document.getElementById("score-change");
+      const change = rerun ? Number(data.rating) - previousScore : 0;
+      scoreChange.hidden = !rerun || Math.abs(change) < 0.05;
+      if (!scoreChange.hidden) {
+        scoreChange.dataset.direction = change < 0 ? "down" : "up";
+        scoreChange.replaceChildren(
+          createIcon(change < 0 ? "icon-arrow-down" : "icon-arrow-up"),
+          Object.assign(document.createElement("span"), {
+            textContent: `${change < 0 ? "Down" : "Up"} ${Math.abs(change).toFixed(1)} points`,
+          }),
+        );
+        document.getElementById("score-value").classList.remove("score-flash");
+        requestAnimationFrame(() => document.getElementById("score-value").classList.add("score-flash"));
+      }
+
+      const baseline = document.getElementById("baseline-breakdown");
+      const challenge = document.getElementById("challenge-breakdown");
+      const judging = document.getElementById("judging-summary");
+      baseline.hidden = data.score_mode !== "baseline";
+      challenge.hidden = data.score_mode !== "challenge_fit";
+      judging.hidden = data.score_mode !== "judging_rubric";
+      const caveats = {
+        baseline: "Model signal only. A rough signal, not a prediction of winning.",
+        challenge_fit: "Model signal plus challenge fit. A rough signal, not a prediction of winning.",
+        judging_rubric: "Rubric assessment, not a prediction of winning.",
+      };
+      document.getElementById("score-caveat").textContent = caveats[data.score_mode] || caveats.baseline;
+
+      const baseScore = Number(data.base_score || 0) * 100;
+      document.getElementById("base-score-value").textContent = baseScore.toFixed(1);
+      document.getElementById("challenge-base-value").textContent = baseScore.toFixed(1);
+      document.getElementById("challenge-fit-value").textContent = `${Number(data.challenge_fit_score || 0).toFixed(0)} / 100`;
+      document.getElementById("challenge-fit-reasoning").textContent = data.challenge_fit_reasoning || "";
+      document.getElementById("judging-base-score").textContent = baseScore.toFixed(1);
+      const criteria = document.getElementById("judging-criteria");
+      criteria.replaceChildren();
+      for (const criterion of data.rubric_criteria || []) {
+        const row = document.createElement("article");
+        row.className = "criterion-card";
+        const heading = document.createElement("div");
+        heading.className = "criterion-heading";
+        const name = document.createElement("span");
+        name.textContent = criterion.name;
+        const value = document.createElement("span");
+        value.textContent = `${criterion.score} / 100. Weight ${criterion.weight} of 100.`;
+        heading.append(name, value);
+        const evidence = document.createElement("p");
+        evidence.textContent = criterion.evidence;
+        row.append(heading, evidence);
+        criteria.appendChild(row);
+      }
+
+      const explanation = data.explanation || {};
+      appendTextList("strengths", explanation.strengths);
+      appendTextList("weaknesses", explanation.weaknesses);
+      const numericFeatures = new Set([
+        "description_length", "readme_length", "tag_count", "has_demo_video",
+        "description_length_minus_event_median", "readme_length_minus_event_median",
+        "tag_count_minus_event_median", "description_length_event_percentile",
+        "readme_length_event_percentile", "tag_count_event_percentile",
+      ]);
+      evidenceTerms = [...(explanation.top_positive_features || []), ...(explanation.top_negative_features || [])]
+        .map((item) => item && item.feature)
+        .filter((feature) => typeof feature === "string" && !numericFeatures.has(feature) && feature !== "generic")
+        .flatMap((feature) => feature.match(/[a-z0-9][a-z0-9'-]{2,}/gi) || [])
+        .filter((term, index, terms) => terms.findIndex((other) => other.toLowerCase() === term.toLowerCase()) === index)
+        .slice(0, 10);
+      renderImprovementSteps(explanation.improvements);
+
+      const enriched = data.review_mode === "gemini_enriched" && Boolean(data.gemini_narrative);
+      updateReviewBadge(enriched);
+      const output = document.getElementById("review-output");
+      output.hidden = !enriched;
+      if (enriched) renderMarkdown(output, data.gemini_narrative);
+      else output.replaceChildren();
+      document.getElementById("review-error").hidden = true;
+      document.getElementById("review-button").textContent = enriched ? "Refresh AI narrative" : "Get AI narrative";
+
+      document.getElementById("text-length").textContent = formatCount(data.text_length);
+      document.getElementById("description-length").textContent = formatCount(data.description_length);
+      document.getElementById("document-text-label").textContent = data.document_text_label || "README text";
+      document.getElementById("readme-length").textContent = formatCount(data.document_text_length);
+      document.getElementById("tag-count").textContent = formatCount(data.tag_count);
+      document.getElementById("demo-video").textContent = data.has_demo_video ? "Available" : "Not detected";
+      renderMarkdown(document.getElementById("project-text"), data.project_text, true);
+      document.getElementById("intro").hidden = true;
+      document.getElementById("show-intro").hidden = true;
+      analyzeButtonLabel.textContent = "Re-run with changes";
+      updateKeyNote();
+    }
+
+    function readableError(message, status) {
+      const lower = String(message || "").toLowerCase();
+      if (status === 404 || lower.includes("not found") || lower.includes("private")) {
+        return "The repository is private or unavailable. Make it public, or upload slides instead.";
+      }
+      if (status === 429 || lower.includes("rate limit")) {
+        return "GitHub is rate limiting requests. Add a GitHub token in the deployment settings or try again later.";
+      }
+      if (lower.includes("public host")) return "The hackathon page must be public. Use a public event page, or clear the optional field.";
+      if (lower.includes("hackathon url")) return "The hackathon page URL is invalid. Check it, or clear the optional field.";
+      if (status === 400 && lower.includes("pptx")) return "Choose a valid PowerPoint .pptx file under 4 MB.";
+      if (status === 400 && lower.includes("github")) return "Enter a repository URL in the form https://github.com/owner/repository.";
+      if (status === 503 && lower.includes("model")) return "The local model is unavailable. Contact the project owner to restore model.joblib.";
+      return message || "Check the repository URL or upload a PowerPoint deck, then try again.";
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      inputError.hidden = true;
+      if (activeTab === "repo" && !validateRepositoryUrl(true)) {
+        repoUrl.focus();
+        return;
+      }
+      if (!modelLoaded) {
+        inputError.textContent = "The local scoring service is offline. Retry the connection before scoring.";
+        inputError.hidden = false;
+        return;
+      }
+      const apiKey = currentApiKey();
+      showLoading(true);
+      analyzeButton.disabled = true;
+      analyzeButtonLabel.textContent = "Scoring project";
+      if (window.matchMedia("(max-width: 600px)").matches) {
+        loadingState.scrollIntoView({ block: "nearest", behavior: reducedMotion.matches ? "auto" : "smooth" });
+      }
+      try {
+        let response;
+        if (activeTab === "slides") {
+          const file = pptxInput.files[0];
+          if (!file) throw new Error("Choose a PowerPoint .pptx file or switch to a repository URL.");
+          const body = new FormData();
+          body.append("file", file);
+          body.append("problem_statement", document.getElementById("problem-statement").value.trim());
+          body.append("hackathon_url", document.getElementById("hackathon-url").value.trim());
+          body.append("judging_rubric", document.getElementById("judging-rubric").value.trim());
+          if (apiKey) body.append("api_key", apiKey);
+          response = await fetch("/api/analyze", { method: "POST", body });
+        } else {
+          const url = repoUrl.value.trim();
+          const body = {
+            url,
+            problem_statement: document.getElementById("problem-statement").value.trim(),
+            hackathon_url: document.getElementById("hackathon-url").value.trim(),
+            judging_rubric: document.getElementById("judging-rubric").value.trim(),
+          };
+          if (apiKey) body.api_key = apiKey;
+          response = await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+        }
+        const data = await response.json();
+        if (!response.ok) throw Object.assign(new Error(data.error), { status: response.status });
+        completeLoading();
+        renderResult(data);
+      } catch (error) {
+        showLoading(false);
+        document.getElementById("result-content").classList.remove("is-updating");
+        const networkFailure = /failed to fetch|networkerror|load failed/i.test(String(error.message));
+        if (networkFailure) setServiceStatus(false, true);
+        else if (error.status === 503 && /model/i.test(String(error.message))) setServiceStatus(false, false);
+        inputError.textContent = networkFailure
+          ? "The scoring service could not be reached. Start it with py -3.14 .\\app.py, then retry."
+          : readableError(error.message, error.status);
+        inputError.hidden = false;
+      } finally {
+        analyzeButton.disabled = !modelLoaded;
+        document.getElementById("button-spinner").hidden = true;
+        analyzeButtonLabel.textContent = currentResult ? "Re-run with changes" : "Score this project";
+      }
+    });
+
+    document.getElementById("review-button").addEventListener("click", async () => {
+      if (!currentResult) return;
+      const key = currentApiKey();
+      if (!key && !serverGeminiAvailable) {
+        settingsDialog.showModal();
+        return;
+      }
+      const button = document.getElementById("review-button");
+      const errorElement = document.getElementById("review-error");
+      const output = document.getElementById("review-output");
+      errorElement.hidden = true;
+      button.disabled = true;
+      button.textContent = "Writing narrative";
+      document.getElementById("review-hint").textContent = "Asking Gemini to expand on the local evidence.";
+      try {
+        const body = {
+          project_text: currentResult.project_text,
+          score: currentResult.base_score,
+          problem_statement: currentResult.problem_statement || "",
+        };
+        if (key) body.api_key = key;
+        const response = await fetch("/api/suggestions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await response.json();
+        if (!response.ok) throw Object.assign(new Error(data.error), { status: response.status });
+        renderMarkdown(output, data.suggestions);
+        output.hidden = false;
+        currentResult.review_mode = "gemini_enriched";
+        currentResult.gemini_narrative = data.suggestions;
+        updateReviewBadge(true);
+        document.getElementById("review-hint").textContent = "Narrative grounded in local model evidence.";
+      } catch (error) {
+        errorElement.textContent = readableError(error.message, error.status);
+        errorElement.hidden = false;
+        document.getElementById("review-hint").textContent = "Local model review remains available.";
+      } finally {
+        button.disabled = false;
+        button.textContent = output.hidden ? "Get AI narrative" : "Refresh AI narrative";
+      }
+    });
 
     function resetApp() {
       form.reset();
-      results.hidden = true;
+      selectTab("repo");
       currentResult = null;
-      showInputError("");
+      inputError.hidden = true;
+      repoUrl.removeAttribute("aria-invalid");
+      clientValidationMessage = "";
+      clearLoadingTimers();
+      loadingState.hidden = true;
+      document.getElementById("result-content").hidden = true;
+      document.getElementById("idle-readout").hidden = false;
+      document.getElementById("score-value").textContent = "0";
+      document.getElementById("score-meter").setAttribute("aria-valuenow", "0");
+      document.getElementById("score-fill").style.width = "0%";
+      document.getElementById("rating-marker").style.left = "0%";
+      document.getElementById("score-change").hidden = true;
+      document.getElementById("project-text").replaceChildren();
+      document.getElementById("review-output").replaceChildren();
       document.getElementById("review-error").hidden = true;
-      document.getElementById("review-output").hidden = true;
-      document.getElementById("review-output").textContent = "";
-      document.getElementById("project-text").textContent = "";
-      selectInputMode("repo");
-      document.getElementById("repo-url").focus();
+      document.getElementById("intro").hidden = true;
+      document.getElementById("show-intro").hidden = true;
+      document.querySelectorAll(".optional-toggle").forEach((button) => setOptionalExpanded(button, false));
+      document.getElementById("pptx-file-name").textContent = "Choose a PowerPoint deck";
+      analyzeButton.disabled = !modelLoaded;
+      analyzeButtonLabel.textContent = "Score this project";
+      updateKeyNote();
+      repoUrl.focus();
     }
 
     document.getElementById("reset-button").addEventListener("click", resetApp);
     document.getElementById("reset-results").addEventListener("click", resetApp);
 
-    function formatCount(value) {
-      return new Intl.NumberFormat().format(value || 0);
-    }
-
-    function appendInlineMarkdown(parent, text) {
-      const tokenPattern = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*]+\*|_[^_]+_|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;
-      let cursor = 0;
-      for (const match of text.matchAll(tokenPattern)) {
-        const token = match[0];
-        const index = match.index;
-        if (index > cursor) {
-          parent.appendChild(document.createTextNode(text.slice(cursor, index)));
-        }
-
-        let element;
-        if (token.startsWith("**") || token.startsWith("__")) {
-          element = document.createElement("strong");
-          element.textContent = token.slice(2, -2);
-        } else if (token.startsWith("`")) {
-          element = document.createElement("code");
-          element.textContent = token.slice(1, -1);
-        } else if (token.startsWith("*") || token.startsWith("_")) {
-          element = document.createElement("em");
-          element.textContent = token.slice(1, -1);
-        } else {
-          const separator = token.lastIndexOf("](");
-          const label = token.slice(1, separator);
-          const href = token.slice(separator + 2, -1);
-          const parsedUrl = new URL(href);
-          if (parsedUrl.protocol === "https:" || parsedUrl.protocol === "http:") {
-            element = document.createElement("a");
-            element.href = parsedUrl.href;
-            element.target = "_blank";
-            element.rel = "noopener noreferrer";
-            element.textContent = label;
-          } else {
-            element = document.createTextNode(token);
-          }
-        }
-        parent.appendChild(element);
-        cursor = index + token.length;
-      }
-      if (cursor < text.length) {
-        parent.appendChild(document.createTextNode(text.slice(cursor)));
+    function updateOfflinePolling() {
+      if (modelLoaded) {
+        if (healthPollTimer !== null) clearInterval(healthPollTimer);
+        healthPollTimer = null;
+      } else if (healthPollTimer === null) {
+        healthPollTimer = setInterval(checkService, 5000);
       }
     }
 
-    function renderMarkdown(container, markdown) {
-      const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
-      container.replaceChildren();
-
-      const isBlockStart = (line) =>
-        /^(?:\s*```|\s{0,3}#{1,6}\s+|\s{0,3}>|\s{0,3}(?:[-*_]\s*){3,}$|\s*(?:[-*+]\s+|\d+[.)]\s+))/.test(line);
-
-      let index = 0;
-      while (index < lines.length) {
-        const line = lines[index];
-        if (!line.trim()) {
-          index += 1;
-          continue;
-        }
-
-        if (/^\s*```/.test(line)) {
-          index += 1;
-          const codeLines = [];
-          while (index < lines.length && !/^\s*```/.test(lines[index])) {
-            codeLines.push(lines[index]);
-            index += 1;
-          }
-          if (index < lines.length) index += 1;
-          const pre = document.createElement("pre");
-          const code = document.createElement("code");
-          code.textContent = codeLines.join("\n");
-          pre.appendChild(code);
-          container.appendChild(pre);
-          continue;
-        }
-
-        const heading = line.match(/^\s{0,3}(#{1,6})\s+(.*)$/);
-        if (heading) {
-          const element = document.createElement(`h${heading[1].length}`);
-          appendInlineMarkdown(element, heading[2].replace(/\s+#+\s*$/, ""));
-          container.appendChild(element);
-          index += 1;
-          continue;
-        }
-
-        if (/^\s{0,3}(?:(?:-\s*){3,}|(?:_\s*){3,}|(?:\*\s*){3,})$/.test(line)) {
-          container.appendChild(document.createElement("hr"));
-          index += 1;
-          continue;
-        }
-
-        if (/^\s*>/.test(line)) {
-          const quoteLines = [];
-          while (index < lines.length && /^\s*>/.test(lines[index])) {
-            quoteLines.push(lines[index].replace(/^\s*>\s?/, ""));
-            index += 1;
-          }
-          const quote = document.createElement("blockquote");
-          const paragraph = document.createElement("p");
-          appendInlineMarkdown(paragraph, quoteLines.join(" "));
-          quote.appendChild(paragraph);
-          container.appendChild(quote);
-          continue;
-        }
-
-        const listMarker = line.match(/^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$/);
-        if (listMarker) {
-          const ordered = Boolean(listMarker[2]);
-          const list = document.createElement(ordered ? "ol" : "ul");
-          while (index < lines.length) {
-            const item = lines[index].match(/^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$/);
-            if (!item || Boolean(item[2]) !== ordered) break;
-            const listItem = document.createElement("li");
-            appendInlineMarkdown(listItem, item[3]);
-            list.appendChild(listItem);
-            index += 1;
-          }
-          container.appendChild(list);
-          continue;
-        }
-
-        const paragraphLines = [];
-        while (index < lines.length && lines[index].trim() && !isBlockStart(lines[index])) {
-          paragraphLines.push(lines[index].trim());
-          index += 1;
-        }
-        if (!paragraphLines.length) {
-          paragraphLines.push(lines[index]);
-          index += 1;
-        }
-        const paragraph = document.createElement("p");
-        appendInlineMarkdown(paragraph, paragraphLines.join(" "));
-        container.appendChild(paragraph);
-      }
+    function setServiceStatus(ready, unreachable = false) {
+      modelLoaded = ready;
+      serviceBanner.dataset.state = ready ? "online" : "offline";
+      serviceStatus.textContent = ready
+        ? "Local model ready."
+        : unreachable ? "Scoring service is offline." : "Local model unavailable.";
+      offlineInstruction.hidden = ready || !unreachable;
+      retryButton.hidden = ready;
+      offlineSubmitHelp.hidden = ready;
+      offlineSubmitHelp.textContent = unreachable
+        ? "Scoring is unavailable until the local service is running."
+        : "Scoring is unavailable because the local model could not load.";
+      analyzeButton.disabled = !ready;
+      updateOfflinePolling();
     }
 
-    function renderResult(data) {
-      currentResult = data;
-      const percentage = Math.max(0, Math.min(100, data.score * 100));
-      const hasChallengeFit = Number.isFinite(data.challenge_fit_score);
-      const hasJudgingRubric = data.score_mode === "judging_rubric";
-      document.getElementById("result-source").textContent = data.source_name;
-      document.getElementById("score-value").textContent = `${percentage.toFixed(1)}%`;
-      document.getElementById("score-label").textContent = hasJudgingRubric
-        ? "Weighted judging-rubric score"
-        : hasChallengeFit ? "Context-adjusted rough win signal" : "Rough win signal";
-      document.getElementById("score-caveat").textContent = hasJudgingRubric
-        ? "Evidence-based rubric assessment, not a win probability."
-        : hasChallengeFit
-          ? "70% baseline ML signal + 30% Gemini challenge fit. Not calibrated."
-          : "A model signal, not a calibrated probability.";
-      document.getElementById("score-meter").setAttribute(
-        "aria-label",
-        hasJudgingRubric ? "Weighted judging-rubric score"
-          : hasChallengeFit ? "Context-adjusted rough win signal" : "Rough win signal"
-      );
-      document.getElementById("score-meter").setAttribute("aria-valuenow", percentage.toFixed(1));
-      document.getElementById("score-fill").style.width = `${percentage}%`;
-      document.getElementById("text-length").textContent = formatCount(data.text_length);
-      document.getElementById("description-length").textContent = formatCount(data.description_length);
-      document.getElementById("document-text-label").textContent = data.document_text_label;
-      document.getElementById("readme-length").textContent = formatCount(data.document_text_length);
-      document.getElementById("tag-count").textContent = formatCount(data.tag_count);
-      document.getElementById("demo-video").textContent = data.has_demo_video ? "Yes" : "No / unknown";
-      document.getElementById("challenge-summary").hidden = !hasChallengeFit;
-      document.getElementById("judging-summary").hidden = !hasJudgingRubric;
-      if (hasChallengeFit) {
-        document.getElementById("base-score-value").textContent =
-          `${(data.base_score * 100).toFixed(1)}%`;
-        document.getElementById("challenge-fit-value").textContent =
-          `${data.challenge_fit_score}%`;
-        document.getElementById("challenge-fit-reasoning").textContent =
-          data.challenge_fit_reasoning;
-        document.getElementById("problem-statement-result").textContent =
-          data.problem_statement;
-      }
-      if (hasJudgingRubric) {
-        document.getElementById("judging-base-score").textContent =
-          `${(data.base_score * 100).toFixed(1)}%`;
-        const criteriaList = document.getElementById("judging-criteria");
-        criteriaList.replaceChildren();
-        data.rubric_criteria.forEach((criterion) => {
-          const item = document.createElement("li");
-          item.textContent =
-            `${criterion.name} (${criterion.weight}% weight): ${criterion.score}/100 - ${criterion.evidence}`;
-          criteriaList.appendChild(item);
-        });
-      }
-      renderMarkdown(document.getElementById("project-text"), data.project_text);
-      document.getElementById("review-error").hidden = true;
-      document.getElementById("review-output").hidden = true;
-      document.getElementById("review-output").textContent = "";
-      updateReviewHint();
-      results.hidden = false;
-      document.getElementById("results-title").focus();
-    }
-
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      showInputError("");
-      results.hidden = true;
-      const requestOptions = { method: "POST" };
-      const problemStatement = problemStatementInput.value.trim();
-      const hackathonUrl = hackathonUrlInput.value.trim();
-      const judgingRubric = judgingRubricInput.value.trim();
-      const apiKey = geminiApiKeyInput.value.trim();
-
-      if (inputMode === "repo") {
-        const url = document.getElementById("repo-url").value.trim();
-        if (!url) {
-          showInputError("Enter a GitHub repository URL.");
-          document.getElementById("repo-url").focus();
-          return;
-        }
-        requestOptions.headers = { "Content-Type": "application/json" };
-        requestOptions.body = JSON.stringify({
-          url,
-          problem_statement: problemStatement,
-          hackathon_url: hackathonUrl,
-          judging_rubric: judgingRubric,
-          api_key: (problemStatement || hackathonUrl || judgingRubric)
-            ? apiKey || undefined : undefined
-        });
-      } else {
-        const file = document.getElementById("pptx-file").files[0];
-        if (!file) {
-          showInputError("Choose a PowerPoint .pptx file.");
-          document.getElementById("pptx-file").focus();
-          return;
-        }
-        const body = new FormData();
-        body.append("file", file);
-        body.append("problem_statement", problemStatement);
-        body.append("hackathon_url", hackathonUrl);
-        body.append("judging_rubric", judgingRubric);
-        if ((problemStatement || hackathonUrl || judgingRubric) && apiKey) {
-          body.append("api_key", apiKey);
-        }
-        requestOptions.body = body;
-      }
-
-      setLoading(true);
-      try {
-        const response = await fetch("/api/analyze", requestOptions);
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Analysis could not be completed.");
-        renderResult(data);
-      } catch (error) {
-        showInputError(error.message || "The local analysis service could not be reached.");
-      } finally {
-        setLoading(false);
-      }
-    });
-
-    document.getElementById("review-button").addEventListener("click", async (event) => {
-      if (!currentResult) return;
-      const button = event.currentTarget;
-      const reviewError = document.getElementById("review-error");
-      const reviewOutput = document.getElementById("review-output");
-      const reviewHint = document.getElementById("review-hint");
-      button.disabled = true;
-      button.textContent = "Preparing review";
-      reviewError.hidden = true;
-      reviewOutput.hidden = true;
-      reviewHint.textContent = "Asking for a focused project review...";
-      try {
-        const response = await fetch("/api/suggestions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            project_text: currentResult.project_text,
-            score: currentResult.score,
-            problem_statement: currentResult.problem_statement,
-            api_key: geminiApiKeyInput.value.trim() || undefined
-          })
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "AI review could not be completed.");
-        renderMarkdown(reviewOutput, data.suggestions);
-        reviewOutput.hidden = false;
-        reviewHint.textContent = "AI-generated review";
-      } catch (error) {
-        reviewError.textContent = error.message || "AI review could not be completed.";
-        reviewError.hidden = false;
-        reviewHint.textContent = "Review unavailable";
-      } finally {
-        button.disabled = false;
-        button.textContent = "Get AI review";
-      }
-    });
+    retryButton.addEventListener("click", checkService);
 
     async function checkService() {
-      const status = document.getElementById("service-status");
+      if (healthCheckInProgress) return;
+      healthCheckInProgress = true;
       try {
         const response = await fetch("/api/health");
         const data = await response.json();
-        if (!response.ok) throw new Error("Unavailable");
-        aiReviewAvailable = data.suggestions_available;
-        status.textContent = aiReviewAvailable
-          ? "Model ready · Gemini review available"
-          : "Model ready · Personal Gemini key supported";
-        updateReviewHint();
-      } catch (_error) {
-        status.textContent = "Local service unavailable";
+        if (!response.ok) throw new Error(`Health check returned ${response.status}.`);
+        serverGeminiAvailable = Boolean(data.suggestions_available);
+        setServiceStatus(Boolean(data.model_loaded));
+      } catch (error) {
+        console.warn("Local scoring health check failed:", error);
+        serverGeminiAvailable = false;
+        setServiceStatus(false, true);
+      } finally {
+        healthCheckInProgress = false;
       }
+      updateKeyNote();
     }
 
     checkService();

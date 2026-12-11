@@ -9,6 +9,8 @@ from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from input_handling import (
+    _load_model,
+    explain_project,
     extract_event_context,
     extract_github,
     extract_pptx,
@@ -33,10 +35,17 @@ def index():
 
 @app.get("/api/health")
 def health():
+    try:
+        _load_model()
+        model_loaded = True
+    except Exception:
+        app.logger.exception("The local scoring model could not be loaded")
+        model_loaded = False
     return jsonify(
         {
             "status": "ok",
-            "suggestions_available": bool(os.getenv("GEMINI_API_KEY")),
+            "suggestions_available": bool(os.getenv("GEMINI_API_KEY", "").strip()),
+            "model_loaded": model_loaded,
         }
     )
 
@@ -92,16 +101,6 @@ def analyze():
     if api_key is not None and not isinstance(api_key, str):
         return jsonify({"error": "The Gemini API key is invalid."}), 400
     api_key = api_key.strip() if isinstance(api_key, str) else None
-    needs_gemini = bool(problem_statement or judging_rubric or hackathon_url)
-    if needs_gemini and not api_key and not os.getenv("GEMINI_API_KEY"):
-        return jsonify(
-            {
-                "error": (
-                    "Add a Gemini API key in Settings to assess hackathon context or judging criteria."
-                )
-            }
-        ), 503
-
     try:
         if uploaded_file is not None:
             if not uploaded_file.filename:
@@ -121,14 +120,27 @@ def analyze():
             source_type = "github"
 
         base_score = score_project(features)
+        explanation = explain_project(features)
         score = base_score
         score_mode = "baseline"
         challenge_fit_score = None
         challenge_fit_reasoning = None
         rubric_score = None
         rubric_criteria = None
-        event_context = extract_event_context(hackathon_url) if hackathon_url else ""
-        if judging_rubric or hackathon_url:
+        review_mode = "local_ml"
+        gemini_narrative = None
+        has_gemini_key = bool(api_key or os.getenv("GEMINI_API_KEY", "").strip())
+        gemini_status = "used" if has_gemini_key else "not_configured"
+        event_context = ""
+
+        if has_gemini_key and hackathon_url:
+            try:
+                event_context = extract_event_context(hackathon_url)
+            except Exception:
+                gemini_status = "failed"
+                app.logger.exception("Hackathon context could not be read; using local scoring")
+
+        if has_gemini_key and (judging_rubric or hackathon_url):
             try:
                 rubric_score, rubric_criteria = get_rubric_assessment(
                     features["text"],
@@ -138,42 +150,51 @@ def analyze():
                     api_key=api_key,
                 )
             except Exception:
-                app.logger.exception("Judging rubric assessment failed")
-                return jsonify(
-                    {
-                        "error": (
-                            "Judging criteria assessment failed. Check the Gemini API key "
-                            "and try again."
-                        )
-                    }
-                ), 502
-            score = rubric_score / 100
-            score_mode = "judging_rubric"
-        elif problem_statement:
+                gemini_status = "failed"
+                app.logger.exception("Judging rubric assessment failed; using local scoring")
+            else:
+                score = rubric_score / 100
+                score_mode = "judging_rubric"
+        elif has_gemini_key and problem_statement:
             try:
                 challenge_fit_score, challenge_fit_reasoning = get_challenge_fit(
                     problem_statement, features["text"], api_key=api_key
                 )
             except Exception:
-                app.logger.exception("Challenge fit analysis failed")
-                return jsonify(
-                    {
-                        "error": (
-                            "Challenge fit analysis failed. Check the Gemini API key "
-                            "and try again."
-                        )
-                    }
-                ), 502
-            score = (
-                BASE_SCORE_WEIGHT * base_score
-                + CHALLENGE_FIT_WEIGHT * (challenge_fit_score / 100)
-            )
+                gemini_status = "failed"
+                app.logger.exception("Challenge fit analysis failed; using local scoring")
+            else:
+                score = (
+                    BASE_SCORE_WEIGHT * base_score
+                    + CHALLENGE_FIT_WEIGHT * (challenge_fit_score / 100)
+                )
+                score_mode = "challenge_fit"
+
+        if has_gemini_key:
+            try:
+                gemini_narrative = get_suggestions(
+                    features["text"],
+                    base_score,
+                    api_key=api_key,
+                    problem_statement=problem_statement,
+                    explanation=explanation,
+                    rating=round(score * 100, 1),
+                )
+                review_mode = "gemini_enriched"
+            except Exception:
+                gemini_status = "failed"
+                app.logger.exception("Gemini narrative failed; returning local review")
 
         return jsonify(
             {
                 "score": score,
                 "base_score": base_score,
                 "score_mode": score_mode,
+                "rating": round(score * 100, 1),
+                "review_mode": review_mode,
+                "gemini_status": gemini_status,
+                "gemini_narrative": gemini_narrative,
+                "explanation": explanation,
                 "problem_statement": problem_statement,
                 "challenge_fit_score": challenge_fit_score,
                 "challenge_fit_reasoning": challenge_fit_reasoning,

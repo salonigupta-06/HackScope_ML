@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
 import joblib
+import numpy as np
 import pandas as pd
 import requests
 from pptx import Presentation
@@ -278,22 +279,222 @@ def _extract_shape_text(shape) -> list[str]:
     return text
 
 
+def _model_input(features: dict, feature_columns: list[str]) -> pd.DataFrame:
+    row = {}
+    for column in feature_columns:
+        value = features.get(column)
+        if column == "text":
+            value = normalize_model_text(clean_text(value))
+        elif value is None or (
+            isinstance(value, (int, float, np.number)) and pd.isna(value)
+        ):
+            value = (
+                0.5
+                if column.endswith("_event_percentile")
+                else 0.0
+                if column.endswith("_minus_event_median")
+                else 0
+            )
+        row[column] = value
+    return pd.DataFrame([row], columns=feature_columns)
+
+
 def score_project(features: dict) -> float:
     saved = _load_model()
-    model_input = pd.DataFrame(
-        [
-            {
-                column: (
-                    normalize_model_text(clean_text(features.get("text", "")))
-                    if column == "text"
-                    else features.get(column, 0)
-                )
-                for column in saved["feature_columns"]
-            }
-        ],
-        columns=saved["feature_columns"],
-    )
+    model_input = _model_input(features, saved["feature_columns"])
     return float(saved["pipeline"].predict_proba(model_input)[0, 1])
+
+
+def _model_coefficients(classifier) -> np.ndarray:
+    if hasattr(classifier, "coef_"):
+        return np.asarray(classifier.coef_[0], dtype=float)
+
+    calibrated_models = getattr(classifier, "calibrated_classifiers_", None)
+    if not calibrated_models:
+        raise TypeError("The active model does not expose logistic coefficients.")
+    estimators = [
+        getattr(model, "estimator", None) or getattr(model, "base_estimator", None)
+        for model in calibrated_models
+    ]
+    coefficients = [
+        np.asarray(estimator.coef_[0], dtype=float)
+        for estimator in estimators
+        if estimator is not None and hasattr(estimator, "coef_")
+    ]
+    if len(coefficients) != len(calibrated_models):
+        raise TypeError("A calibrated model estimator has no logistic coefficients.")
+    return np.mean(coefficients, axis=0)
+
+
+def _contributor_message(
+    feature: str,
+    positive: bool,
+    value: object,
+    readme_median: float,
+) -> str:
+    display = feature.removeprefix("text__").removeprefix("numeric__")
+    if feature.startswith("text__"):
+        if positive:
+            return (
+                f'The project text gives "{display}" a positive model signal. '
+                "Keep this evidence clear and easy to verify."
+            )
+        return (
+            f'The model found a weaker signal around "{display}". Add concrete '
+            "implementation or user-outcome evidence where it applies."
+        )
+    if display == "has_demo_video" and not positive and value == 0:
+        return (
+            "Add a demo video. Projects that show the working product tend to "
+            "score higher in this model."
+        )
+    if display == "readme_length" and not positive and value < readme_median:
+        return (
+            "Expand the README with setup, usage, and architecture. A thin "
+            "README lowers the signal."
+        )
+    if display == "description_length":
+        return (
+            "The project description provides useful detail."
+            if positive
+            else "Clarify the project description with its users, approach, and results."
+        )
+    if display == "readme_length":
+        return (
+            "The README provides substantive project detail."
+            if positive
+            else "Expand the README with setup, usage, and architecture."
+        )
+    if display == "tag_count":
+        return (
+            "Repository topics give the project useful discoverability signals."
+            if positive
+            else "Add accurate repository topics so the project is easier to understand."
+        )
+    if display == "has_demo_video":
+        return (
+            "A demo video helps make the working product easy to assess."
+            if positive
+            else "Add a demo video to show the working product."
+        )
+    if display.endswith("_event_percentile"):
+        signal = display.removesuffix("_event_percentile").replace("_", " ")
+        return (
+            f"The {signal} is strong relative to the event baseline."
+            if positive
+            else f"Strengthen the {signal} evidence relative to the event baseline."
+        )
+    if display.endswith("_minus_event_median"):
+        signal = display.removesuffix("_minus_event_median").replace("_", " ")
+        return (
+            f"The {signal} is above the event median."
+            if positive
+            else f"Improve the {signal} detail relative to the event median."
+        )
+    return f"Review the project evidence associated with {display}."
+
+
+def explain_project(features: dict) -> dict:
+    saved = _load_model()
+    model_input = _model_input(features, saved["feature_columns"])
+    pipeline = saved["pipeline"]
+    preprocessor = pipeline.named_steps["features"]
+    transformed = preprocessor.transform(model_input)
+    transformed_row = (
+        transformed.toarray()[0]
+        if hasattr(transformed, "toarray")
+        else np.asarray(transformed)[0]
+    )
+    coefficients = _model_coefficients(pipeline.named_steps["classifier"])
+    if transformed_row.shape != coefficients.shape:
+        raise ValueError("Transformed feature row does not match model coefficients.")
+    contributions = transformed_row * coefficients
+    feature_names = preprocessor.get_feature_names_out()
+
+    numeric_columns = next(
+        columns
+        for name, _, columns in preprocessor.transformers_
+        if name == "numeric"
+    )
+    numeric_pipeline = preprocessor.named_transformers_["numeric"]
+    imputer_medians = numeric_pipeline.named_steps["imputer"].statistics_
+    readme_median = float(
+        imputer_medians[numeric_columns.index("readme_length")]
+    )
+
+    def ranked_items(positive: bool) -> list[dict]:
+        if positive:
+            ranked = [
+                index for index, value in enumerate(contributions) if value > 0
+            ]
+        else:
+            ranked = [
+                index for index, value in enumerate(contributions) if value < 0
+            ]
+        ranked.sort(
+            key=lambda index: (
+                -contributions[index] if positive else contributions[index],
+                str(feature_names[index]),
+            )
+        )
+        items = []
+        for index in ranked[:5]:
+            feature_name = str(feature_names[index])
+            feature = feature_name.split("__", 1)[-1]
+            source_value = model_input.iloc[0].get(feature, 0)
+            items.append(
+                {
+                    "feature": feature,
+                    "contribution": round(float(contributions[index]), 8),
+                    "message": _contributor_message(
+                        feature_name,
+                        positive,
+                        source_value,
+                        readme_median,
+                    ),
+                }
+            )
+        return items
+
+    positive = ranked_items(True)
+    negative = ranked_items(False)
+    improvements = [
+        {
+            "rank": rank,
+            "feature": item["feature"],
+            "contribution": item["contribution"],
+            "title": item["message"],
+            "generic": False,
+        }
+        for rank, item in enumerate(negative, start=1)
+    ]
+    generic_tips = (
+        "Show a short end-to-end demo of the main user flow.",
+        "Add a reproducible setup and test command.",
+        "Include one measured user outcome or evaluation result.",
+        "Explain the key design trade-offs and limitations.",
+        "Link to a working demo and document how to try it.",
+    )
+    for tip in generic_tips:
+        if len(improvements) == 5:
+            break
+        improvements.append(
+            {
+                "rank": len(improvements) + 1,
+                "feature": "generic",
+                "contribution": None,
+                "title": tip,
+                "generic": True,
+            }
+        )
+
+    return {
+        "strengths": [item["message"] for item in positive[:3]],
+        "weaknesses": [item["message"] for item in negative[:3]],
+        "improvements": improvements,
+        "top_positive_features": positive,
+        "top_negative_features": negative,
+    }
 
 
 def main() -> None:
